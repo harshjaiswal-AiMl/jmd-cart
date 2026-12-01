@@ -441,23 +441,23 @@ export function ManagementShell({
     const isCollapsed = !isMobile && sidebarCollapsed;
 
     return (
-      <div className="flex flex-col h-full overflow-hidden bg-slate-900 text-slate-200 select-none border-r border-slate-800">
+      <div className="flex flex-col h-full overflow-hidden bg-white text-[#5b6166] select-none border-r border-[#dee2e6]">
         {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+        <div className="h-[70px] px-4 flex items-center justify-between border-b border-[#dee2e6] shrink-0">
           <Link
             href={user.role === "GODOWN" ? "/godown" : "/admin"}
             className="flex items-center gap-2.5 overflow-hidden"
           >
-            <div className="w-9 h-9 rounded-xl bg-white p-0.5 flex items-center justify-center shrink-0 shadow-sm border border-slate-700">
+            <div className="w-9 h-9 rounded-xl bg-white p-0.5 flex items-center justify-center shrink-0 border border-[#dee2e6]">
               <img src="/brand/jmd-cart-logo.png" alt="JMD Management Logo" className="w-full h-full object-contain" />
             </div>
             {!isCollapsed && (
               <div className="truncate">
-                <div className="font-black text-sm tracking-tight leading-none text-white">
+                <div className="font-semibold text-[15px] tracking-tight leading-none text-[#474747]">
                   JMD Management
                 </div>
-                <div className="text-[10px] text-amber-400 font-bold uppercase tracking-wider mt-0.5">
-                  Operations & Billing
+                <div className="text-[11px] text-[#939aa0] font-medium mt-0.5">
+                  Operations &amp; Billing
                 </div>
               </div>
             )}
@@ -467,7 +467,7 @@ export function ManagementShell({
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(false)}
-              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10"
+              className="p-1.5 rounded-lg text-[#5b6166] hover:text-[#474747] hover:bg-[#eff1f3]"
               aria-label="Close navigation menu"
             >
               <X className="w-5 h-5" />
@@ -476,7 +476,7 @@ export function ManagementShell({
             <button
               type="button"
               onClick={toggleSidebarCollapsed}
-              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10"
+              className="p-1.5 rounded-lg text-[#5b6166] hover:text-[#474747] hover:bg-[#eff1f3]"
               title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
@@ -501,7 +501,7 @@ export function ManagementShell({
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.name)}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wider text-slate-400 hover:text-slate-200 transition"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.8px] text-[#939aa0] hover:text-[#474747] transition"
                   >
                     <span className="flex items-center gap-1.5">
                       <GroupIcon className="w-3.5 h-3.5 opacity-80" />
@@ -515,7 +515,7 @@ export function ManagementShell({
                   </button>
                 ) : (
                   <div
-                    className="h-px bg-white/15 my-2 mx-1"
+                    className="h-px bg-[#dee2e6] my-2 mx-1"
                     title={group.name}
                   />
                 )}
@@ -540,10 +540,10 @@ export function ManagementShell({
                               ? `${group.name}: ${item.label}`
                               : undefined
                           }
-                          className={`flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition ${
+                          className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-[13px] transition ${
                             active
-                              ? "bg-blue-600 text-white shadow-xs font-bold"
-                              : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                              ? "bg-[#0d6efd]/10 text-[#0d6efd] font-semibold"
+                              : "text-[#5b6166] font-medium hover:bg-[#f8f9fa] hover:text-[#474747]"
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
@@ -556,12 +556,12 @@ export function ManagementShell({
                           {!isCollapsed && (
                             <div className="flex items-center gap-1 shrink-0">
                               {isReadOnly && (
-                                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-white/15 text-white/90 font-bold">
+                                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#eff1f3] text-[#5b6166] font-semibold">
                                   View
                                 </span>
                               )}
                               {badgeVal > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#FDAF18] text-gray-950">
+                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#0d6efd] text-white">
                                   {badgeVal}
                                 </span>
                               )}
@@ -578,19 +578,19 @@ export function ManagementShell({
         </div>
 
         {/* Sidebar Footer: Storefront shortcut + Role badge */}
-        <div className="p-3 border-t border-white/15 space-y-2 shrink-0">
+        <div className="p-3 border-t border-[#dee2e6] space-y-2 shrink-0 bg-white">
           <Link
             href="/store"
-            className="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl bg-[#075828] hover:bg-emerald-800 text-white text-xs font-bold transition shadow-xs"
+            className="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg bg-[#02c27a] hover:bg-[#02ab6c] text-white text-xs font-semibold transition"
             title="Open Live Customer Storefront"
           >
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             {!isCollapsed && <span>Live Storefront</span>}
           </Link>
           {!isCollapsed && (
-            <div className="flex items-center justify-between text-[11px] text-white/75 px-1">
+            <div className="flex items-center justify-between text-[11px] text-[#5b6166] px-1">
               <span className="truncate font-semibold">{user.name}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/15 text-[#FDAF18] font-bold uppercase text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-[#0d6efd]/10 text-[#0d6efd] font-semibold uppercase text-[10px]">
                 {user.role}
               </span>
             </div>
@@ -601,7 +601,7 @@ export function ManagementShell({
   };
 
   return (
-    <div className="min-h-screen flex bg-[#FEFDF7] text-gray-900">
+    <div className="min-h-screen flex bg-[#eff1f3] text-[#474747]">
       {/* Desktop Persistent Sidebar */}
       <aside
         aria-label="Management Sidebar"
