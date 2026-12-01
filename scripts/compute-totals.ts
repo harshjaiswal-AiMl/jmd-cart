@@ -1,7 +1,16 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
-import { setup, teardown } from "../tests/global-setup";
+import { pathToFileURL } from "url";
+
+async function loadTestDbHelpers(): Promise<{
+  setup: () => Promise<void>;
+  teardown: () => Promise<void>;
+}> {
+  const modPath = pathToFileURL(path.resolve(process.cwd(), "tests/global-setup.ts")).href;
+  const mod = await import(/* webpackIgnore: true */ modPath);
+  return { setup: mod.setup, teardown: mod.teardown };
+}
 
 const dbUrl =
   process.env.TEST_DATABASE_URL ||
@@ -76,6 +85,7 @@ export async function computeTotals() {
 
 async function main() {
   console.log("Setting up isolated test database with fixtures...");
+  const { setup, teardown } = await loadTestDbHelpers();
   await setup();
   try {
     const totals = await computeTotals();
