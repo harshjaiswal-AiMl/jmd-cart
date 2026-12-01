@@ -17,7 +17,7 @@ export default async function AdminDashboardPage() {
   const dashboardData = await dashboardService.getOwnerDashboardData(userRole);
 
   return (
-    <div className="mx-auto max-w-[1600px] p-6">
+    <div className="w-full p-6">
       <OwnerDashboardClient
         data={dashboardData}
         userName={session.user.name || "Owner"}

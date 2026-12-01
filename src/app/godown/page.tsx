@@ -120,7 +120,7 @@ export default async function GodownDashboardPage() {
     .slice(0, 6);
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 p-6">
+    <div className="w-full space-y-6 p-6">
       {/* Breadcrumb & Action Bar */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="flex flex-wrap items-center gap-3">

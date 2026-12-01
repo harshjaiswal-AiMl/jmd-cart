@@ -442,22 +442,19 @@ export function ManagementShell({
 
     return (
       <div className="flex flex-col h-full overflow-hidden bg-white text-[#5b6166] select-none border-r border-[#dee2e6]">
-        {/* Brand Header */}
-        <div className="h-[70px] px-4 flex items-center justify-between border-b border-[#dee2e6] shrink-0">
+        {/* Brand Header (70px) */}
+        <div className="h-[70px] px-5 flex items-center justify-between border-b border-[#dee2e6] shrink-0">
           <Link
             href={user.role === "GODOWN" ? "/godown" : "/admin"}
-            className="flex items-center gap-2.5 overflow-hidden"
+            className="flex items-center gap-3 overflow-hidden"
           >
             <div className="w-9 h-9 rounded-xl bg-white p-0.5 flex items-center justify-center shrink-0 border border-[#dee2e6]">
               <img src="/brand/jmd-cart-logo.png" alt="JMD Management Logo" className="w-full h-full object-contain" />
             </div>
             {!isCollapsed && (
               <div className="truncate">
-                <div className="font-semibold text-[15px] tracking-tight leading-none text-[#474747]">
-                  JMD Management
-                </div>
-                <div className="text-[11px] text-[#939aa0] font-medium mt-0.5">
-                  Operations &amp; Billing
+                <div className="font-bold text-[18px] tracking-tight leading-none text-[#474747]">
+                  JMD Cart
                 </div>
               </div>
             )}
@@ -490,7 +487,7 @@ export function ManagementShell({
         </div>
 
         {/* Navigation Groups - with min-h-0 so flexbox allows scrolling to very bottom */}
-        <div className="flex-1 min-h-0 overflow-y-auto py-3 px-2.5 space-y-3 overscroll-contain">
+        <div className="flex-1 min-h-0 overflow-y-auto py-4 px-3 space-y-4 overscroll-contain">
           {navGroups.map((group) => {
             const isGroupCollapsed = Boolean(collapsedGroups[group.name]);
             const GroupIcon = ICON_MAP[group.icon] || Boxes;
@@ -501,9 +498,9 @@ export function ManagementShell({
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.name)}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.8px] text-[#939aa0] hover:text-[#474747] transition"
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.8px] text-[#939aa0] hover:text-[#474747] transition"
                   >
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <GroupIcon className="w-3.5 h-3.5 opacity-80" />
                       {group.name}
                     </span>
@@ -521,7 +518,7 @@ export function ManagementShell({
                 )}
 
                 {(!isGroupCollapsed || isCollapsed) && (
-                  <div className="space-y-0.5">
+                  <div className="space-y-1">
                     {group.items.map((item) => {
                       const ItemIcon = ICON_MAP[item.icon] || Package;
                       const active = isItemActive(item.href);
@@ -540,14 +537,14 @@ export function ManagementShell({
                               ? `${group.name}: ${item.label}`
                               : undefined
                           }
-                          className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-[13px] transition ${
+                          className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-[14px] transition ${
                             active
                               ? "bg-[#0d6efd]/10 text-[#0d6efd] font-semibold"
-                              : "text-[#5b6166] font-medium hover:bg-[#f8f9fa] hover:text-[#474747]"
+                              : "text-[#5b6166] font-normal hover:bg-[#f8f9fa] hover:text-[#474747]"
                           }`}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <ItemIcon className="w-4 h-4 shrink-0" />
+                          <div className="flex items-center gap-3 min-w-0">
+                            <ItemIcon className="w-[18px] h-[18px] shrink-0" />
                             {!isCollapsed && (
                               <span className="truncate">{item.label}</span>
                             )}
@@ -606,7 +603,7 @@ export function ManagementShell({
       <aside
         aria-label="Management Sidebar"
         className={`hidden lg:flex flex-col shrink-0 transition-all duration-200 sticky top-0 h-screen z-30 print:hidden ${
-          sidebarCollapsed ? "w-16" : "w-64"
+          sidebarCollapsed ? "w-[70px]" : "w-[260px]"
         }`}
       >
         {renderSidebarContent(false)}
@@ -630,51 +627,37 @@ export function ManagementShell({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 print:p-0 print:m-0 print:block">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-gray-200 px-3 sm:px-6 flex items-center justify-between gap-3 print:hidden">
-          {/* Left: Mobile Menu + Breadcrumbs */}
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Top Bar (70px Maxton style) */}
+        <header className="sticky top-0 z-20 h-[70px] bg-white/95 backdrop-blur border-b border-[#dee2e6] px-4 sm:px-6 flex items-center justify-between gap-4 print:hidden">
+          {/* Left: Mobile Menu + Wide Pill Search */}
+          <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100"
+              className="lg:hidden p-2 rounded-full text-[#5b6166] hover:bg-[#eff1f3]"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <nav aria-label="Breadcrumb" className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs text-gray-500 font-semibold truncate">
-                <span className="text-blue-700 font-bold">
-                  {activeNavItem?.group || (pathname.includes("/invoices") ? "Billing" : "Management")}
-                </span>
-                <span>/</span>
-                <span className="text-gray-900 font-bold truncate">
-                  {pathname.match(/\/shop\/invoices\/[^/]+\/print/)
-                    ? "Invoice Print"
-                    : activeNavItem?.label || (pathname.match(/\/shop\/invoices\/[^/]+/) ? "Invoice Details" : pathname)}
-                </span>
-              </div>
-            </nav>
-          </div>
-
-          {/* Center/Right Controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Global Search Ctrl+K Trigger */}
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200/80 border border-gray-200 text-xs text-gray-600 transition"
+              className="flex items-center gap-2.5 h-[42px] w-full max-w-2xl px-4 rounded-full bg-[#f8f9fa] hover:bg-[#eff1f3] border border-[#dee2e6] text-[14px] text-[#939aa0] transition text-left"
               aria-label="Search pages and products"
             >
-              <Search className="w-3.5 h-3.5 text-gray-500" />
-              <span className="hidden sm:inline font-medium">
-                Search pages &amp; SKUs...
+              <Search className="w-4 h-4 text-[#5b6166] shrink-0" />
+              <span className="truncate flex-1">
+                Search pages, orders, SKUs...
               </span>
-              <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono font-bold bg-white rounded border border-gray-300 text-gray-700">
+              <kbd className="hidden md:inline-block px-2 py-0.5 text-[11px] font-mono font-semibold bg-white rounded border border-[#dee2e6] text-[#5b6166]">
                 Ctrl+K
               </kbd>
             </button>
+          </div>
+
+          {/* Right Controls */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
 
             {/* Location Switcher */}
             {locations.length > 0 && (
