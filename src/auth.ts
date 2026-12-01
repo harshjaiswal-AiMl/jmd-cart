@@ -31,8 +31,17 @@ const nextAuth = NextAuth({
             parsed.data.password
           );
           return user;
-        } catch {
-          return null;
+        } catch (err) {
+          if (
+            err instanceof Error &&
+            (err.message.includes("Invalid") ||
+              err.message.includes("deactivated") ||
+              err.name === "AccountLockedError")
+          ) {
+            return null;
+          }
+          console.error("[auth] Unexpected error during credentials authorization:", err);
+          throw err;
         }
       },
     }),
@@ -49,11 +58,7 @@ export const { handlers, signIn, signOut } = nextAuth;
 export const auth: typeof nextAuth.auth = (async (...args: any[]) => {
   const session = await (nextAuth.auth as any)(...args);
   if (session && typeof session === "object" && "user" in session && session.user) {
-    try {
-      await ensureRolePermissionsLoaded();
-    } catch {
-      // Fallback safely to static ROLE_PERMISSIONS if DB unavailable
-    }
+    await ensureRolePermissionsLoaded();
   }
   return session;
 }) as typeof nextAuth.auth;

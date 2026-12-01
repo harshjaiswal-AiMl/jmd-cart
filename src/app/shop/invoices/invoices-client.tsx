@@ -22,6 +22,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { cancelInvoiceAction } from "./actions";
+import { getOrCreateBillShareUrlAction } from "@/app/actions/messaging-actions";
 
 interface InvoicesClientProps {
   initialInvoices: InvoiceWithDetails[];
@@ -503,7 +504,7 @@ export function InvoicesClient({ initialInvoices, canCancel = false }: InvoicesC
                         setColumns(updated);
                         try {
                           localStorage.setItem("jmd:invoices:columns:v1", JSON.stringify(updated));
-                        } catch {}
+                        } catch (err) { console.warn("[Invoices] localStorage error:", err); }
                       }}
                       className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                     />
@@ -516,7 +517,7 @@ export function InvoicesClient({ initialInvoices, canCancel = false }: InvoicesC
                     setColumns(DEFAULT_COLUMNS);
                     try {
                       localStorage.removeItem("jmd:invoices:columns:v1");
-                    } catch {}
+                    } catch (err) { console.warn("[Invoices] localStorage error:", err); }
                   }}
                   className="text-[11px] text-slate-400 hover:text-slate-600 underline pt-1 block"
                 >
@@ -698,21 +699,31 @@ export function InvoicesClient({ initialInvoices, canCancel = false }: InvoicesC
                           <Printer className="w-4 h-4" />
                         </Link>
                         {(inv.customerPhone || inv.party?.phone) && (
-                          <a
-                            href={`https://wa.me/${
-                              (inv.customerPhone || inv.party?.phone || "").replace(/\D/g, "").length === 10
-                                ? "91" + (inv.customerPhone || inv.party?.phone || "").replace(/\D/g, "")
-                                : (inv.customerPhone || inv.party?.phone || "").replace(/\D/g, "")
-                            }?text=${encodeURIComponent(
-                              `Namaste ${inv.customerName || inv.party?.name || "Customer"},\nAapka JMD Cart bill #${inv.number} tayar hai.\nKul Rashi: ₹${(inv.totalPaise / 100).toFixed(2)}\nBill Dekhein: https://jmdcart.com/b/${inv.id}\nDhanyawad! - JMD Cart`
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const rawPhone = (inv.customerPhone || inv.party?.phone || "").replace(/\D/g, "");
+                              const waPhone = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
+                              const res = await getOrCreateBillShareUrlAction(
+                                inv.id,
+                                typeof window !== "undefined" ? window.location.origin : undefined
+                              );
+                              if (!res.success || !res.url) {
+                                alert(res.error || "Could not generate bill share link");
+                                return;
+                              }
+                              const msg = `Namaste ${inv.customerName || inv.party?.name || "Customer"},\nAapka JMD Cart bill #${inv.number} tayar hai.\nKul Rashi: ?${(inv.totalPaise / 100).toFixed(2)}\nBill Dekhein: ${res.url}\nDhanyawad! - JMD Cart`;
+                              window.open(
+                                `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`,
+                                "_blank",
+                                "noopener,noreferrer"
+                              );
+                            }}
                             title="Send on WhatsApp"
                             className="p-1 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded"
                           >
                             <MessageCircle className="w-4 h-4" />
-                          </a>
+                          </button>
                         )}
                         {canCancel && inv.status === "FINAL" && (
                           <button

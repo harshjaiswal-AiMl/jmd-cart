@@ -40,7 +40,7 @@ export async function GET(
     product.id,
     product.categoryId || null,
     buyerType
-  ).catch(() => []);
+  );
 
   // Compute tier discounts / thresholds
   const packSize = product.packSize || 1;

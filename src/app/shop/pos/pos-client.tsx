@@ -1074,7 +1074,7 @@ export function PosClient({
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) setRecentAgentCodes(parsed);
       }
-    } catch {}
+    } catch (err) { console.warn("[src/app/shop/pos/pos-client.tsx]", err); }
   }, []);
 
   const recordRecentAgentCode = useCallback((code?: string | null) => {
@@ -1088,7 +1088,7 @@ export function PosClient({
         localStorage.setItem("pos_recent_agent_codes", JSON.stringify(next));
         return next;
       });
-    } catch {}
+    } catch (err) { console.warn("[src/app/shop/pos/pos-client.tsx]", err); }
   }, []);
 
   useEffect(() => {

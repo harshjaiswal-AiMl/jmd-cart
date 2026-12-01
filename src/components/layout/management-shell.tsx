@@ -703,7 +703,7 @@ export function ManagementShell({
                 setDensity(next);
                 try {
                   localStorage.setItem("jmd_mgmt_density", next);
-                } catch {}
+                } catch (err) { console.warn("[src/components/layout/management-shell.tsx]", err); }
               }}
               className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-100 text-xs font-semibold text-gray-700 transition"
               title={`Switch to ${density === "comfortable" ? "compact" : "comfortable"} density`}

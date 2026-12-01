@@ -14,16 +14,16 @@ export async function GET(req: NextRequest) {
   try {
     const [cartSummary, deliverySettings, savedAddresses, fullUser] = await Promise.all([
       cartService.getCartSummary(user.id),
-      settingsService.getDeliverySettings().catch(() => null),
-      addressService.getUserAddresses(user.id).catch(() => []),
+      settingsService.getDeliverySettings(),
+      addressService.getUserAddresses(user.id),
       prisma.user.findUnique({
         where: { id: user.id },
         include: { party: true },
       }),
     ]);
 
-    const freeThreshold = deliverySettings?.freeDeliveryTownPaise ?? 49900;
-    const baseDeliveryCharge = deliverySettings?.deliveryChargeTownPaise ?? 4000;
+    const freeThreshold = deliverySettings.freeDeliveryTownPaise;
+    const baseDeliveryCharge = deliverySettings.deliveryChargeTownPaise;
     const deliveryChargePaise =
       cartSummary.totalPaise >= freeThreshold || cartSummary.totalPaise === 0
         ? 0

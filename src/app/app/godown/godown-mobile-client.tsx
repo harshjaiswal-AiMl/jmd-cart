@@ -154,7 +154,7 @@ export function GodownMobileClient({
     try {
       const saved = localStorage.getItem("jmd_godown_lang");
       if (saved === "hi" || saved === "en") setLang(saved);
-    } catch {}
+    } catch (err) { console.warn("[src/app/app/godown/godown-mobile-client.tsx]", err); }
   }, []);
 
   const fetchProductLedger = async (prodId: string) => {
@@ -814,7 +814,7 @@ export function GodownMobileClient({
               setLang(next);
               try {
                 localStorage.setItem("jmd_godown_lang", next);
-              } catch {}
+              } catch (err) { console.warn("[src/app/app/godown/godown-mobile-client.tsx]", err); }
             }}
             className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 transition"
           >

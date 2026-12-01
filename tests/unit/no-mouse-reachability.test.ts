@@ -104,9 +104,9 @@ describe("PROMPT 26: No-Mouse Keyboard Control & Reachability Proof", () => {
     it("cycles through supplier list with ArrowDown, ArrowUp, Home, End", () => {
       const supplierCount = 8;
       expect(calculateNextListIndex(0, "ArrowDown", supplierCount)).toBe(1);
-      expect(calculateNextListIndex(7, "ArrowDown", supplierCount, true)).toBe(0); // wrapping
+      expect(calculateNextListIndex(7, "ArrowDown", supplierCount)).toBe(0); // wrapping
       expect(calculateNextListIndex(3, "ArrowUp", supplierCount)).toBe(2);
-      expect(calculateNextListIndex(0, "ArrowUp", supplierCount, true)).toBe(7); // wrapping
+      expect(calculateNextListIndex(0, "ArrowUp", supplierCount)).toBe(7); // wrapping
       expect(calculateNextListIndex(3, "Home", supplierCount)).toBe(0);
       expect(calculateNextListIndex(3, "End", supplierCount)).toBe(7);
       expect(calculateNextListIndex(1, "PageDown", supplierCount)).toBe(6);
@@ -148,3 +148,4 @@ describe("PROMPT 26: No-Mouse Keyboard Control & Reachability Proof", () => {
     });
   });
 });
+

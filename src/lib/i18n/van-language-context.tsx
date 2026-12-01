@@ -37,7 +37,7 @@ export function VanLanguageProvider({ children }: { children: React.ReactNode })
         if (stored === "hi" || stored === "en") {
           setLanguageState(stored);
         }
-      } catch {}
+      } catch (err) { console.warn("[src/lib/i18n/van-language-context.tsx]", err); }
     };
 
     window.addEventListener(LANG_CHANGE_EVENT, handleExternalChange);
@@ -54,7 +54,7 @@ export function VanLanguageProvider({ children }: { children: React.ReactNode })
     try {
       localStorage.setItem(STORAGE_KEY, lang);
       window.dispatchEvent(new Event(LANG_CHANGE_EVENT));
-    } catch {}
+    } catch (err) { console.warn("[src/lib/i18n/van-language-context.tsx]", err); }
   }, []);
 
   const toggleLanguage = useCallback(() => {

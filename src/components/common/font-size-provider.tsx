@@ -92,7 +92,7 @@ export function FontSizeProvider({ children }: { children: React.ReactNode }) {
     setThermalBasePx(clamped);
     try {
       localStorage.setItem("app_thermal_font_px", String(clamped));
-    } catch {}
+    } catch (err) { console.warn("[src/components/common/font-size-provider.tsx]", err); }
   };
 
   const handleSetA5Pt = (pt: number) => {
@@ -100,7 +100,7 @@ export function FontSizeProvider({ children }: { children: React.ReactNode }) {
     setA5BasePt(clamped);
     try {
       localStorage.setItem("app_a5_font_pt", String(clamped));
-    } catch {}
+    } catch (err) { console.warn("[src/components/common/font-size-provider.tsx]", err); }
   };
 
   return (

@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
       buyerApproved,
     }),
     storeService.getFilterOptions(),
-    bannerService.getActiveBanners().catch(() => []),
+    bannerService.getActiveBanners(),
   ]);
 
   const homeData = {

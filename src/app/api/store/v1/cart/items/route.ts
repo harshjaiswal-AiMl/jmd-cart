@@ -9,7 +9,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request body" }, { status: 400 });
+    }
     const { productId, quantity = 1 } = body;
 
     if (!productId || typeof quantity !== "number") {
@@ -19,15 +24,7 @@ export async function POST(req: NextRequest) {
     if (quantity <= 0) {
       await cartService.removeFromCart(user.id, productId);
     } else {
-      // If item already in cart, updateQuantity, otherwise addToCart
-      const cart = await cartService.getOrCreateCart(user.id);
-      const existingLine = await (cartService as any).getCartItem?.(cart.id, productId).catch(() => null);
-
-      if (existingLine) {
-        await cartService.updateQuantity(user.id, productId, quantity);
-      } else {
-        await cartService.addToCart(user.id, productId, quantity);
-      }
+      await cartService.updateQuantity(user.id, productId, quantity);
     }
 
     const updatedSummary = await cartService.getCartSummary(user.id);

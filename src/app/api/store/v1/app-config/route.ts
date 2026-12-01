@@ -10,19 +10,15 @@ export async function GET() {
     address: "Patna, Bihar, India",
   };
 
-  try {
-    const details = await settingsService.getBusinessDetails();
-    if (details) {
-      businessDetails = {
-        name: details.legalName || details.tradeName || "JMD Cart",
-        phone: details.phone || "+91 92110 40269",
-        whatsapp: details.phone || "+91 92110 40269",
-        supportEmail: details.email || "support@jmdcart.com",
-        address: details.address || "Patna, Bihar, India",
-      };
-    }
-  } catch {
-    // Use defaults
+  const details = await settingsService.getBusinessDetails();
+  if (details) {
+    businessDetails = {
+      name: details.legalName || details.tradeName || "JMD Cart",
+      phone: details.phone || "",
+      whatsapp: details.phone || "",
+      supportEmail: details.email || "",
+      address: details.address || "",
+    };
   }
 
   const appConfig = {

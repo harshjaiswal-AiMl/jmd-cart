@@ -482,7 +482,10 @@ export class OrderService {
       where: { type: LocationType.GODOWN, active: true },
     });
 
-    const defaultInvoiceLocationId = godownLocation?.id || shopLocation?.id || "loc-godown-main";
+    const defaultInvoiceLocationId = godownLocation?.id || shopLocation?.id;
+    if (!defaultInvoiceLocationId) {
+      throw new Error("No active Godown or Shop location configured.");
+    }
 
     const invoice = await prisma.$transaction(async (tx) => {
       // 1. Assign gapless sequence number: INV/26-27/XXXXXX
@@ -547,25 +550,12 @@ export class OrderService {
         const cartons = Math.floor(item.qty / packSize);
         const loosePieces = item.qty % packSize;
 
-        // A. Full cartons: Deduct from Godown (or Shop fallback)
+        // A. Full cartons: Deduct from Godown
         if (cartons > 0 && packSize > 1) {
           const cartonPcs = cartons * packSize;
-          let fromLocId = godownLocation?.id;
-
-          if (fromLocId) {
-            const godownBal = await tx.stockBalance.findUnique({
-              where: {
-                productId_locationId: {
-                  productId: item.productId,
-                  locationId: fromLocId,
-                },
-              },
-            });
-            if (!godownBal || godownBal.qty < cartonPcs) {
-              fromLocId = shopLocation?.id || fromLocId;
-            }
-          } else {
-            fromLocId = shopLocation?.id || "loc-godown-main";
+          const fromLocId = godownLocation?.id;
+          if (!fromLocId) {
+            throw new Error("Active Godown location is not configured for carton fulfillment.");
           }
 
           await stockService.postMovement(
@@ -606,7 +596,10 @@ export class OrderService {
               fromLocId = shopLocation?.id || fromLocId;
             }
           } else {
-            fromLocId = shopLocation?.id || "loc-godown-main";
+            fromLocId = shopLocation?.id;
+          }
+          if (!fromLocId) {
+            throw new Error("No active Godown or Shop location configured for loose fulfillment.");
           }
 
           // If fulfilled from Godown and product has packSize > 1, auto-convert carton to loose if loose balance is short

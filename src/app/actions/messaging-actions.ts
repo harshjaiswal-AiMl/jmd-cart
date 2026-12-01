@@ -3,8 +3,31 @@
 import { auth } from "@/auth";
 import { MessageChannel } from "@prisma/client";
 import { MessagingService } from "@/modules/messaging/messaging.service";
+import { BillTokenService } from "@/modules/messaging/bill-token.service";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+
+export async function getOrCreateBillShareUrlAction(
+  invoiceId: string,
+  origin?: string
+): Promise<{ success: boolean; url?: string; error?: string }> {
+  const session = await auth();
+  if (!session?.user) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  try {
+    const baseUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.APP_URL ||
+      origin ||
+      "https://jmdcart.com";
+    const result = await BillTokenService.createBillToken(invoiceId, 90, baseUrl);
+    return { success: true, url: result.url };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Failed to generate bill share link" };
+  }
+}
 
 export async function sendBillMessageAction(params: {
   invoiceId: string;

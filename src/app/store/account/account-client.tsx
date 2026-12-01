@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
+import { detectDeviceLocation, saveDetectedLocation } from "@/lib/geo/detect-location";
 import { useRouter } from "next/navigation";
 import { SavedAddressDto, UserAddressType } from "@/modules/address/address.types";
 import { OrderSummary, OrderStatus } from "@/modules/order/order.types";
@@ -99,149 +100,27 @@ export function AccountClient({
     isDefault: false,
   });
 
-  const handleFetchCurrentLocation = () => {
+  const handleFetchCurrentLocation = async () => {
     setIsDetectingLocation(true);
     setAddressSaveError(null);
     setLocationSuccessMsg(null);
 
-    let hasResolved = false;
-
-    const applyAddressFromLocation = (data: {
-      area?: string;
-      city?: string;
-      state?: string;
-      pincode?: string;
-      road?: string;
-    }) => {
+    const { location, error } = await detectDeviceLocation();
+    if (location) {
       setNewAddress((prev) => ({
         ...prev,
-        area: data.area || prev.area,
-        city: data.city || prev.city,
-        state: data.state || prev.state,
-        pincode: data.pincode || prev.pincode,
-        addressLine: prev.addressLine || (data.road ? data.road : prev.addressLine),
+        area: location.area || prev.area,
+        city: location.city || prev.city,
+        state: location.state || prev.state,
+        pincode: location.pincode || prev.pincode,
       }));
-      const cityLabel = [data.area, data.city, data.pincode].filter(Boolean).join(", ");
-      setLocationSuccessMsg(`📍 Location detected: ${cityLabel}. Please verify Flat/Shop No.`);
-      const locLabel = [data.area, data.city].filter(Boolean).join(", ") || data.city || "";
-      const fullText = data.pincode ? `${locLabel} (${data.pincode})` : locLabel;
-      try {
-        localStorage.setItem(
-          "jmd_delivery_location",
-          JSON.stringify({
-            display: fullText,
-            area: data.area,
-            city: data.city,
-            state: data.state,
-            pincode: data.pincode,
-            isUserSelected: true,
-          })
-        );
-        window.dispatchEvent(new CustomEvent("jmd_location_updated", { detail: { display: fullText } }));
-      } catch {}
-    };
-
-    const fallbackIpCascade = async () => {
-      // 1. Server route (queries ip-api -> ipapi.co -> freeipapi)
-      try {
-        const res = await fetch("/api/store/geo/reverse?mode=ip");
-        const data = await res.json();
-        if (data.success && data.city && data.source !== "fallback") {
-          applyAddressFromLocation(data);
-          setIsDetectingLocation(false);
-          return true;
-        }
-      } catch {}
-
-      // 2. Direct client-side BigDataCloud
-      try {
-        const bdcRes = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client");
-        if (bdcRes.ok) {
-          const d = await bdcRes.json();
-          const city = d.city || d.locality || d.principalSubdivision;
-          if (city) {
-            applyAddressFromLocation({
-              area: d.locality || city,
-              city,
-              state: d.principalSubdivision || "",
-              pincode: d.postcode || "",
-            });
-            setIsDetectingLocation(false);
-            return true;
-          }
-        }
-      } catch {}
-
-      // 3. Direct client-side ipapi.co
-      try {
-        const ipRes = await fetch("https://ipapi.co/json/");
-        if (ipRes.ok) {
-          const d = await ipRes.json();
-          if (d.city) {
-            applyAddressFromLocation({
-              area: d.city,
-              city: d.city,
-              state: d.region || "",
-              pincode: d.postal || "",
-            });
-            setIsDetectingLocation(false);
-            return true;
-          }
-        }
-      } catch {}
-
-      setIsDetectingLocation(false);
-      return false;
-    };
-
-    // Safety fallback timer: gives mobile users 8s to accept browser prompt!
-    const fallbackTimer = setTimeout(async () => {
-      if (hasResolved) return;
-      hasResolved = true;
-      const ok = await fallbackIpCascade();
-      if (!ok) {
-        setAddressSaveError("Could not detect location automatically. Please enter your address.");
-      }
-    }, 8000);
-
-    if (typeof window === "undefined" || !navigator.geolocation) {
-      clearTimeout(fallbackTimer);
-      fallbackIpCascade();
-      return;
+      const cityLabel = [location.area, location.city, location.pincode].filter(Boolean).join(", ");
+      setLocationSuccessMsg(`?? Location detected: ${cityLabel}. Please verify Flat/Shop No.`);
+      saveDetectedLocation(location);
+    } else {
+      setAddressSaveError(error || "Could not detect location automatically. Please enter your address.");
     }
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        if (hasResolved) return;
-        hasResolved = true;
-        clearTimeout(fallbackTimer);
-        try {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const res = await fetch(`/api/store/geo/reverse?lat=${lat}&lng=${lng}`);
-          const data = await res.json();
-          if (data.success && (data.city || data.area)) {
-            applyAddressFromLocation(data);
-          } else {
-            await fallbackIpCascade();
-          }
-        } catch {
-          await fallbackIpCascade();
-        } finally {
-          setIsDetectingLocation(false);
-        }
-      },
-      async () => {
-        if (hasResolved) return;
-        hasResolved = true;
-        clearTimeout(fallbackTimer);
-        const ok = await fallbackIpCascade();
-        if (!ok) {
-          setAddressSaveError("Location permission denied. Please enter address manually.");
-        }
-      },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
-    );
+    setIsDetectingLocation(false);
   };
 
   // Orders State
@@ -377,7 +256,7 @@ export function AccountClient({
         if (Array.isArray(parsed)) {
           msg = parsed.map((i: any) => i.message || "Invalid input").join(" • ");
         }
-      } catch {}
+      } catch (err) { console.warn("[src/app/store/account/account-client.tsx]", err); }
       setAddressSaveError(msg);
     }
   };

@@ -404,8 +404,7 @@ export class MessagingService {
         console.warn("[MessagingService] Queue worker item skip:", itemErr);
       }
 
-      // Small jitter pause: 100ms to 300ms in worker loop to avoid bursts
-      await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 200));
+
     }
 
     return {

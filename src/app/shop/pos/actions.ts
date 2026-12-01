@@ -26,19 +26,14 @@ export async function calculateOrderPricingAction(
     return null;
   }
 
-  try {
-    return await pricingService.calculateOrderPricing({
-      items,
-      partyId: partyId ?? null,
-      buyerType: buyerType ?? null,
-      orderDiscountBp,
-      isInterState,
-      userRole: session.user.role,
-    });
-  } catch (err: any) {
-    console.warn("[calculateOrderPricingAction fallback]:", err?.message);
-    return null;
-  }
+  return pricingService.calculateOrderPricing({
+    items,
+    partyId: partyId ?? null,
+    buyerType: buyerType ?? null,
+    orderDiscountBp,
+    isInterState,
+    userRole: session.user.role,
+  });
 }
 
 export async function setAdminManualRateAction(input: {

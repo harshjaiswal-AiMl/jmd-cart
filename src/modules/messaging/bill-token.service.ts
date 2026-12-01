@@ -150,22 +150,21 @@ export class BillTokenService {
         accessCount: { increment: 1 },
         lastAccessedAt: new Date(),
       },
-    }).catch(() => {}); // non-blocking
+    }).catch((err) => console.warn("[BillTokenService] Failed to increment accessCount:", err));
 
     const inv = billToken.invoice;
 
-    // Fetch business details from settings if available
     const settingsRecord = await prisma.setting.findUnique({
       where: { key: "business_details" },
-    }).catch(() => null);
+    });
 
     const businessDetails = (settingsRecord?.value as any) || {
       name: "JMD Cart",
-      legalName: "JMD Cart Enterprise",
-      address: "Saharsa, Bihar 852201",
-      phone: "+91 99310 00000",
-      gstin: "10XXXXX0000X1Z5",
-      fssai: "1042XXXXXXXXXX",
+      legalName: "",
+      address: "",
+      phone: "",
+      gstin: "",
+      fssai: "",
     };
 
     return {

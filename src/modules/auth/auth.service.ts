@@ -6,6 +6,7 @@ import { settingsService } from "@/modules/settings/settings.service";
 import { defaultSmsProvider } from "@/lib/sms";
 import { assertPermission, Permission } from "./permissions";
 import { sendRegistrationOtpEmail, sendPasswordResetOtpEmail } from "@/lib/email";
+import { getAuthState, setAuthState, deleteAuthState } from "@/lib/auth-state-store";
 
 export class InvalidCredentialsError extends Error {
   constructor(message: string = "Invalid phone number or password") {
@@ -32,11 +33,7 @@ interface OtpTracker {
   attempts: number;
 }
 
-// In-memory lockout tracker by phone number
-const loginAttempts = new Map<string, FailedAttemptTracker>();
-
-// In-memory OTP tracker by phone number
-const otpStore = new Map<string, OtpTracker>();
+// Persistent DB-backed auth state namespaces ("login_attempt", "phone_otp", "pending_reg", "pw_reset")
 
 interface PendingRegistration {
   name: string;
@@ -59,8 +56,7 @@ interface PasswordResetEntry {
   attempts: number;
 }
 
-const pendingRegistrations = new Map<string, PendingRegistration>();
-const passwordResetStore = new Map<string, PasswordResetEntry>();
+
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
@@ -75,7 +71,7 @@ export class AuthService {
     const now = Date.now();
 
     // 1. Check account lockout
-    const tracker = loginAttempts.get(cleanInput.toLowerCase());
+    const tracker = await getAuthState<FailedAttemptTracker>("login_attempt", cleanInput.toLowerCase());
     if (tracker?.lockedUntil && tracker.lockedUntil > now) {
       const minutesRemaining = Math.ceil((tracker.lockedUntil - now) / 60000);
       throw new AccountLockedError(minutesRemaining);
@@ -99,7 +95,7 @@ export class AuthService {
     }
 
     // Also check lockout by canonical phone
-    const phoneTracker = loginAttempts.get(user.phone);
+    const phoneTracker = await getAuthState<FailedAttemptTracker>("login_attempt", user.phone);
     if (phoneTracker?.lockedUntil && phoneTracker.lockedUntil > now) {
       const minutesRemaining = Math.ceil((phoneTracker.lockedUntil - now) / 60000);
       throw new AccountLockedError(minutesRemaining);
@@ -116,8 +112,8 @@ export class AuthService {
     }
 
     // 4. Successful login: clear lockout tracker
-    loginAttempts.delete(cleanInput.toLowerCase());
-    loginAttempts.delete(user.phone);
+    await deleteAuthState("login_attempt", cleanInput.toLowerCase());
+    await deleteAuthState("login_attempt", user.phone);
 
     // 5. Write audit log
     await auditService.log({
@@ -441,11 +437,11 @@ export class AuthService {
     const otpHash = await bcrypt.hash(otp, 6);
     const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
 
-    otpStore.set(cleanPhone, {
+    await setAuthState("phone_otp", cleanPhone, {
       hash: otpHash,
       expiresAt,
       attempts: 0,
-    });
+    }, 5 * 60 * 1000);
 
     // Dispatch via SmsProvider
     await defaultSmsProvider.sendSms({
@@ -461,26 +457,27 @@ export class AuthService {
    */
   async verifyPhoneWithOtp(phone: string, otp: string, ip?: string) {
     const cleanPhone = phone.trim();
-    const entry = otpStore.get(cleanPhone);
+    const entry = await getAuthState<OtpTracker>("phone_otp", cleanPhone);
 
     if (!entry || entry.expiresAt < Date.now()) {
-      otpStore.delete(cleanPhone);
+      await deleteAuthState("phone_otp", cleanPhone);
       throw new Error("OTP has expired or was not requested. Please request a new code.");
     }
 
     if (entry.attempts >= 5) {
-      otpStore.delete(cleanPhone);
+      await deleteAuthState("phone_otp", cleanPhone);
       throw new Error("Maximum OTP verification attempts exceeded. Please request a new code.");
     }
 
     entry.attempts += 1;
+    await setAuthState("phone_otp", cleanPhone, entry, Math.max(1000, entry.expiresAt - Date.now()));
 
     const isValid = await bcrypt.compare(otp.trim(), entry.hash);
     if (!isValid) {
       throw new Error("Invalid verification code. Please check and try again.");
     }
 
-    otpStore.delete(cleanPhone);
+    await deleteAuthState("phone_otp", cleanPhone);
 
     // Update user phone verified timestamp
     const user = await prisma.user.findUnique({
@@ -513,14 +510,14 @@ export class AuthService {
    * Record a failed login attempt and apply temporary lockout if threshold breached.
    */
   private async recordFailedAttempt(phone: string, userId: string | null, ip?: string) {
-    const tracker = loginAttempts.get(phone) ?? { count: 0, lockedUntil: null };
+    const tracker = (await getAuthState<FailedAttemptTracker>("login_attempt", phone)) ?? { count: 0, lockedUntil: null };
     tracker.count += 1;
 
     if (tracker.count >= MAX_FAILED_ATTEMPTS) {
       tracker.lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
     }
 
-    loginAttempts.set(phone, tracker);
+    await setAuthState("login_attempt", phone, tracker, LOCKOUT_DURATION_MS);
 
     // Record in audit log
     await auditService.log({
@@ -585,7 +582,7 @@ export class AuthService {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpHash = await bcrypt.hash(otp, 6);
 
-    pendingRegistrations.set(cleanEmail, {
+    await setAuthState("pending_reg", cleanEmail, {
       name: cleanName,
       phone: cleanPhone,
       email: cleanEmail,
@@ -595,7 +592,7 @@ export class AuthService {
       otpHash,
       expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
       attempts: 0,
-    });
+    }, 10 * 60 * 1000);
 
     try {
       await sendRegistrationOtpEmail(cleanEmail, cleanName, otp);
@@ -616,30 +613,31 @@ export class AuthService {
    */
   async verifyRegistrationEmailOtp(email: string, otp: string, ip?: string) {
     const cleanEmail = email.trim().toLowerCase();
-    const entry = pendingRegistrations.get(cleanEmail);
+    const entry = await getAuthState<PendingRegistration>("pending_reg", cleanEmail);
 
     if (!entry) {
       throw new Error("No pending registration found for this email, or the code has expired. Please sign up again.");
     }
 
     if (Date.now() > entry.expiresAt) {
-      pendingRegistrations.delete(cleanEmail);
+      await deleteAuthState("pending_reg", cleanEmail);
       throw new Error("Verification code has expired. Please sign up again to receive a fresh code.");
     }
 
     if (entry.attempts >= 5) {
-      pendingRegistrations.delete(cleanEmail);
+      await deleteAuthState("pending_reg", cleanEmail);
       throw new Error("Too many failed attempts. Please sign up again to request a new code.");
     }
 
     entry.attempts += 1;
+    await setAuthState("pending_reg", cleanEmail, entry, Math.max(1000, entry.expiresAt - Date.now()));
 
     const isValid = await bcrypt.compare(otp.trim(), entry.otpHash);
     if (!isValid) {
       throw new Error("Invalid verification code. Please check your email and try again.");
     }
 
-    pendingRegistrations.delete(cleanEmail);
+    await deleteAuthState("pending_reg", cleanEmail);
 
     // Hash user password
     const passwordHash = await bcrypt.hash(entry.password, 10);
@@ -742,14 +740,14 @@ export class AuthService {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpHash = await bcrypt.hash(otp, 6);
 
-    passwordResetStore.set(user.id, {
+    await setAuthState("pw_reset", user.id, {
       userId: user.id,
       email: user.email,
       name: user.name,
       otpHash,
       expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
       attempts: 0,
-    });
+    }, 10 * 60 * 1000);
 
     try {
       await sendPasswordResetOtpEmail(user.email, user.name, otp);
@@ -772,23 +770,24 @@ export class AuthService {
    * Verify password reset OTP and set new password.
    */
   async verifyPasswordResetAndSetNewPassword(userId: string, otp: string, newPassword: string, ip?: string) {
-    const entry = passwordResetStore.get(userId);
+    const entry = await getAuthState<PasswordResetEntry>("pw_reset", userId);
 
     if (!entry) {
       throw new Error("Password reset request has expired. Please request a new code.");
     }
 
     if (Date.now() > entry.expiresAt) {
-      passwordResetStore.delete(userId);
+      await deleteAuthState("pw_reset", userId);
       throw new Error("Password reset code has expired. Please request a new code.");
     }
 
     if (entry.attempts >= 5) {
-      passwordResetStore.delete(userId);
+      await deleteAuthState("pw_reset", userId);
       throw new Error("Too many failed attempts. Please request a new reset code.");
     }
 
     entry.attempts += 1;
+    await setAuthState("pw_reset", userId, entry, Math.max(1000, entry.expiresAt - Date.now()));
 
     const isValid = await bcrypt.compare(otp.trim(), entry.otpHash);
     if (!isValid) {
@@ -799,7 +798,7 @@ export class AuthService {
       throw new Error("New password must be at least 6 characters long.");
     }
 
-    passwordResetStore.delete(userId);
+    await deleteAuthState("pw_reset", userId);
 
     const newHash = await bcrypt.hash(newPassword, 10);
     const updated = await prisma.user.update({

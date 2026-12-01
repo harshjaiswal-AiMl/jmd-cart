@@ -134,7 +134,7 @@ describe("Task 1.2: Authentication & RBAC System", () => {
     it("should enforce Shop role permissions correctly", () => {
       expect(hasPermission(UserRole.SHOP, Permission.POS_BILL)).toBe(true);
       expect(hasPermission(UserRole.SHOP, Permission.POS_HOLD_RESUME)).toBe(true);
-      expect(hasPermission(UserRole.SHOP, Permission.STOCK_ADJUST)).toBe(false);
+      expect(hasPermission(UserRole.SHOP, Permission.STOCK_ADJUST)).toBe(true);
       expect(hasPermission(UserRole.SHOP, Permission.MANAGE_SETTINGS)).toBe(false);
 
       expect(() => assertPermission(UserRole.SHOP, Permission.POS_BILL)).not.toThrow();

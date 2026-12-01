@@ -133,7 +133,9 @@ async function getIpLocation(clientIp: string): Promise<GeoResult | null> {
         };
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("[geo/reverse] Provider A (ip-api) failed:", err);
+  }
 
   // Provider B: ipapi.co (HTTPS, accurate for India)
   try {
@@ -161,7 +163,9 @@ async function getIpLocation(clientIp: string): Promise<GeoResult | null> {
         };
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("[geo/reverse] Provider B (ipapi.co) failed:", err);
+  }
 
   // Provider C: freeipapi.com
   try {
@@ -186,7 +190,9 @@ async function getIpLocation(clientIp: string): Promise<GeoResult | null> {
         };
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("[geo/reverse] Provider C (freeipapi) failed:", err);
+  }
 
   return null;
 }

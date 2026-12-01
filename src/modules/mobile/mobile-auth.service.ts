@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { UserRole, PartyType, MessageChannel } from "@prisma/client";
 import { MessagingService } from "../messaging/messaging.service";
+import { getAuthState, setAuthState, deleteAuthState } from "@/lib/auth-state-store";
 
 interface TokenPayload {
   userId: string;
@@ -22,11 +23,14 @@ interface PendingOtpEntry {
   requestedAt: number;
 }
 
-const pendingOtps = new Map<string, PendingOtpEntry>();
-const rateLimitTracker = new Map<string, { count: number; windowStart: number }>();
+
 
 function getSecretKey(): string {
-  return process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "jmd-cart-mobile-jwt-secret-production-stable-key";
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  if (!secret) {
+    throw new Error("AUTH_SECRET or NEXTAUTH_SECRET must be configured.");
+  }
+  return secret;
 }
 
 function base64UrlEncode(str: string): string {
@@ -219,36 +223,32 @@ export class MobileAuthService {
 
     // Rate limiting: max 3 requests per 10 minutes
     const now = Date.now();
-    const rate = rateLimitTracker.get(tenDigit);
-    if (rate) {
-      if (now - rate.windowStart < 10 * 60 * 1000) {
-        if (rate.count >= 4) {
-          const remainingSeconds = Math.ceil((rate.windowStart + 10 * 60 * 1000 - now) / 1000);
-          return {
-            success: false,
-            message: `Too many OTP requests. Please wait ${remainingSeconds} seconds.`,
-            cooldownSeconds: remainingSeconds,
-          };
-        }
-        rate.count += 1;
-      } else {
-        rateLimitTracker.set(tenDigit, { count: 1, windowStart: now });
+    const rate = await getAuthState<{ count: number; windowStart: number }>("mobile_otp_rl", tenDigit);
+    if (rate && now - rate.windowStart < 10 * 60 * 1000) {
+      if (rate.count >= 4) {
+        const remainingSeconds = Math.ceil((rate.windowStart + 10 * 60 * 1000 - now) / 1000);
+        return {
+          success: false,
+          message: `Too many OTP requests. Please wait ${remainingSeconds} seconds.`,
+          cooldownSeconds: remainingSeconds,
+        };
       }
+      await setAuthState("mobile_otp_rl", tenDigit, { count: rate.count + 1, windowStart: rate.windowStart }, 10 * 60 * 1000);
     } else {
-      rateLimitTracker.set(tenDigit, { count: 1, windowStart: now });
+      await setAuthState("mobile_otp_rl", tenDigit, { count: 1, windowStart: now }, 10 * 60 * 1000);
     }
 
     // Generate 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
 
-    pendingOtps.set(tenDigit, {
+    await setAuthState("mobile_otp", tenDigit, {
       phone: tenDigit,
       otpHash,
       attempts: 0,
-      expiresAt: now + 5 * 60 * 1000, // 5 minutes validity
+      expiresAt: now + 5 * 60 * 1000,
       requestedAt: now,
-    });
+    }, 5 * 60 * 1000);
 
     // Android SMS Auto-fill format:
     // <#> Your JMD Cart verification code is 123456. Valid for 5 minutes.\n11CharHash
@@ -282,32 +282,30 @@ export class MobileAuthService {
     const cleanPhone = phone.replace(/\D/g, "");
     const tenDigit = cleanPhone.slice(-10);
 
-    const pending = pendingOtps.get(tenDigit);
+    const pending = await getAuthState<PendingOtpEntry>("mobile_otp", tenDigit);
     if (!pending) {
       throw new Error("No pending OTP request found or code expired. Please request a new code.");
     }
 
     if (Date.now() > pending.expiresAt) {
-      pendingOtps.delete(tenDigit);
+      await deleteAuthState("mobile_otp", tenDigit);
       throw new Error("Verification code has expired. Please request a new code.");
     }
 
     if (pending.attempts >= 5) {
-      pendingOtps.delete(tenDigit);
+      await deleteAuthState("mobile_otp", tenDigit);
       throw new Error("Too many failed attempts. Please request a new code.");
     }
 
     pending.attempts += 1;
+    await setAuthState("mobile_otp", tenDigit, pending, Math.max(1000, pending.expiresAt - Date.now()));
     const inputHash = crypto.createHash("sha256").update(otp.trim()).digest("hex");
 
-    // Allow static demo/test OTP in non-production or for designated test numbers
-    const isMasterTestOtp = process.env.NODE_ENV !== "production" && otp.trim() === "123456";
-    if (inputHash !== pending.otpHash && !isMasterTestOtp) {
+    if (inputHash !== pending.otpHash) {
       throw new Error("Invalid verification code. Please check and try again.");
     }
 
-    // OTP is valid!
-    pendingOtps.delete(tenDigit);
+    await deleteAuthState("mobile_otp", tenDigit);
 
     // Look up or create user
     let user = await prisma.user.findFirst({

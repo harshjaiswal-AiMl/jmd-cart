@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { detectDeviceLocation, saveDetectedLocation } from "@/lib/geo/detect-location";
 import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { formatRupees } from "@/lib/format-price";
@@ -68,90 +69,16 @@ export function StoreHeader({
     }
   ) => {
     setCurrentLocationText(display);
-    try {
-      localStorage.setItem(
-        "jmd_delivery_location",
-        JSON.stringify({
-          display,
-          area: details.area || "",
-          city: details.city || "",
-          state: details.state || "",
-          pincode: details.pincode || "",
-          lat: details.lat,
-          lng: details.lng,
-          source: details.source || "user",
-          isUserSelected: true,
-          updatedAt: Date.now(),
-        })
-      );
-      window.dispatchEvent(
-        new CustomEvent("jmd_location_updated", {
-          detail: { display, ...details },
-        })
-      );
-    } catch {}
-  };
-
-  // Multi-tier cascade to resolve real location via IP if GPS fails
-  const resolveRealLocationCascade = async (): Promise<boolean> => {
-    // 1. Try our Next.js API route (which queries ip-api -> ipapi.co -> freeipapi)
-    try {
-      const res = await fetch("/api/store/geo/reverse?mode=ip");
-      const data = await res.json();
-      if (data.success && data.city && data.source !== "fallback") {
-        const locLabel = [data.area, data.city].filter(Boolean).join(", ") || data.city;
-        const fullText = data.pincode ? `${locLabel} (${data.pincode})` : locLabel;
-        applyNewLocation(fullText, data);
-        return true;
-      }
-    } catch {}
-
-    // 2. Direct client-side fetch from phone browser (bypasses server LAN/private IP!)
-    try {
-      const bdcRes = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client");
-      if (bdcRes.ok) {
-        const d = await bdcRes.json();
-        const city = d.city || d.locality || d.principalSubdivision;
-        if (city) {
-          const locLabel = [d.locality, city].filter(Boolean).join(", ") || city;
-          const fullText = d.postcode ? `${locLabel} (${d.postcode})` : locLabel;
-          applyNewLocation(fullText, {
-            area: d.locality || city,
-            city,
-            state: d.principalSubdivision || "",
-            pincode: d.postcode || "",
-            lat: d.latitude,
-            lng: d.longitude,
-            source: "client-bdc",
-          });
-          return true;
-        }
-      }
-    } catch {}
-
-    // 3. Direct client-side ipapi.co
-    try {
-      const ipRes = await fetch("https://ipapi.co/json/");
-      if (ipRes.ok) {
-        const d = await ipRes.json();
-        if (d.city) {
-          const locLabel = d.city;
-          const fullText = d.postal ? `${locLabel} (${d.postal})` : locLabel;
-          applyNewLocation(fullText, {
-            area: d.city,
-            city: d.city,
-            state: d.region || "",
-            pincode: d.postal || "",
-            lat: d.latitude,
-            lng: d.longitude,
-            source: "client-ipapi",
-          });
-          return true;
-        }
-      }
-    } catch {}
-
-    return false;
+    saveDetectedLocation({
+      display,
+      area: details.area || "",
+      city: details.city || "",
+      state: details.state || "",
+      pincode: details.pincode || "",
+      lat: details.lat,
+      lng: details.lng,
+      source: details.source,
+    });
   };
 
   // Auto-detect real location on mount or load from localStorage
@@ -174,7 +101,9 @@ export function StoreHeader({
             return parsed.display;
           }
         }
-      } catch {}
+      } catch (err) {
+        console.warn("[StoreHeader] Failed to read saved location:", err);
+      }
       return null;
     };
 
@@ -182,11 +111,9 @@ export function StoreHeader({
     if (existingDisplay) {
       setCurrentLocationText(existingDisplay);
     } else {
-      // Non-blocking fast default; user can detect GPS/IP when clicking location pill
       setCurrentLocationText("Saharsa (852201)");
     }
 
-    // Cross-tab and in-page location sync listener
     const handleStorage = (e: StorageEvent) => {
       if (e.key === "jmd_delivery_location" && e.newValue) {
         try {
@@ -194,7 +121,9 @@ export function StoreHeader({
           if (parsed.display && isMounted) {
             setCurrentLocationText(parsed.display);
           }
-        } catch {}
+        } catch (err) {
+          console.warn("[StoreHeader] Failed to parse storage location:", err);
+        }
       }
     };
 
@@ -215,78 +144,18 @@ export function StoreHeader({
     };
   }, []);
 
-  const handleDetectLocationFromHeader = () => {
+  const handleDetectLocationFromHeader = async () => {
     setIsDetectingHeaderLocation(true);
     setLocationDetectError(null);
 
-    let hasResolved = false;
-
-    // Safety fallback: Give mobile phones 8 seconds for the user to respond to browser permission!
-    const fallbackTimer = setTimeout(async () => {
-      if (hasResolved) return;
-      hasResolved = true;
-      const success = await resolveRealLocationCascade();
-      if (success) {
-        setLocationModalOpen(false);
-      } else {
-        setLocationDetectError("Could not acquire location. Please enable location permissions.");
-      }
-      setIsDetectingHeaderLocation(false);
-    }, 8000);
-
-    if (typeof window === "undefined" || !navigator.geolocation) {
-      clearTimeout(fallbackTimer);
-      resolveRealLocationCascade().then((success) => {
-        if (success) setLocationModalOpen(false);
-        else setLocationDetectError("Location access unavailable.");
-        setIsDetectingHeaderLocation(false);
-      });
-      return;
+    const { location, error } = await detectDeviceLocation();
+    if (location) {
+      applyNewLocation(location.display, location);
+      setLocationModalOpen(false);
+    } else {
+      setLocationDetectError(error || "Could not acquire location.");
     }
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        if (hasResolved) return;
-        hasResolved = true;
-        clearTimeout(fallbackTimer);
-        try {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const res = await fetch(`/api/store/geo/reverse?lat=${lat}&lng=${lng}`);
-          const data = await res.json();
-
-          if (data.success && (data.city || data.area)) {
-            const locLabel = [data.area, data.city].filter(Boolean).join(", ") || data.city;
-            const fullText = data.pincode ? `${locLabel} (${data.pincode})` : locLabel;
-            applyNewLocation(fullText, data);
-            setLocationModalOpen(false);
-          } else {
-            // Fallback to IP cascade
-            const success = await resolveRealLocationCascade();
-            if (success) setLocationModalOpen(false);
-          }
-        } catch {
-          const success = await resolveRealLocationCascade();
-          if (success) setLocationModalOpen(false);
-        } finally {
-          setIsDetectingHeaderLocation(false);
-        }
-      },
-      async (err) => {
-        if (hasResolved) return;
-        hasResolved = true;
-        clearTimeout(fallbackTimer);
-        // Fallback to IP cascade on permission denial or error
-        const success = await resolveRealLocationCascade();
-        if (success) {
-          setLocationModalOpen(false);
-        } else {
-          setLocationDetectError("Please enable device location permissions in your browser.");
-        }
-        setIsDetectingHeaderLocation(false);
-      },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
-    );
+    setIsDetectingHeaderLocation(false);
   };
 
   // Live product search state
