@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { settingsService } from "@/modules/settings/settings.service";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   let businessDetails = {
     name: "JMD Cart",
