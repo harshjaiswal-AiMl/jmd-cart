@@ -522,6 +522,15 @@ export function StoreHeader({
                     </Link>
 
                     <Link prefetch={false}
+                      href="/store/lists"
+                      onClick={() => setAccountDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-blue-600">checklist</span>
+                      <span>Saved Shopping Lists</span>
+                    </Link>
+
+                    <Link prefetch={false}
                       href="/store/account?tab=security"
                       onClick={() => setAccountDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors"

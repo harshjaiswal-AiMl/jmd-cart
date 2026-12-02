@@ -82,10 +82,20 @@ export class StockService {
       return executeInTx(txClient);
     }
 
-    return prisma.$transaction(executeInTx, {
+    const result = await prisma.$transaction(executeInTx, {
       maxWait: 5000,
       timeout: 10000,
     });
+
+    if (input.toLocationId && input.qty > 0) {
+      import("@/modules/mobile/mobile-notify-me.service")
+        .then(({ MobileNotifyMeService }) =>
+          MobileNotifyMeService.notifyBackInStock(input.productId)
+        )
+        .catch(() => {});
+    }
+
+    return result;
   }
 
   /**

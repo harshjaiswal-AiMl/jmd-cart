@@ -285,7 +285,12 @@ export function canAccessRoute(role: UserRole, pathname: string): boolean {
   }
 
   // System notifications, alerts and push subscriptions are accessible to all authenticated users
-  if (pathname.startsWith("/api/notifications") || pathname === "/unauthorized") {
+  if (
+    pathname.startsWith("/api/notifications") ||
+    pathname.startsWith("/api/store/lists") ||
+    pathname.startsWith("/api/store/notify-me") ||
+    pathname === "/unauthorized"
+  ) {
     return true;
   }
 

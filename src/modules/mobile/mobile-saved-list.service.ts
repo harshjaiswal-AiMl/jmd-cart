@@ -71,6 +71,48 @@ export class MobileSavedListService {
     return { success: true };
   }
 
+  static async renameList(userId: string, listId: string, name: string) {
+    const list = await prisma.savedShoppingList.findUnique({
+      where: { id: listId },
+    });
+    if (!list || list.userId !== userId) {
+      throw new Error("List not found or permission denied");
+    }
+    return prisma.savedShoppingList.update({
+      where: { id: listId },
+      data: { name: name.trim() || list.name },
+    });
+  }
+
+  static async addItemToList(
+    userId: string,
+    listId: string,
+    productId: string,
+    quantity = 1
+  ) {
+    const list = await prisma.savedShoppingList.findUnique({
+      where: { id: listId },
+      include: { items: true },
+    });
+    if (!list || list.userId !== userId) {
+      throw new Error("List not found or permission denied");
+    }
+    const existing = list.items.find((i) => i.productId === productId);
+    if (existing) {
+      return prisma.savedShoppingListItem.update({
+        where: { id: existing.id },
+        data: { quantity: existing.quantity + Math.max(1, quantity) },
+      });
+    }
+    return prisma.savedShoppingListItem.create({
+      data: {
+        listId,
+        productId,
+        quantity: Math.max(1, quantity),
+      },
+    });
+  }
+
   /**
    * One-tap add all items from a saved list directly into the user's active cart.
    */

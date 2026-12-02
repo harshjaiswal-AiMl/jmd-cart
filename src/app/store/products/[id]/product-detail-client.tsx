@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StoreProductItem } from "@/modules/store/store.service";
@@ -44,6 +44,95 @@ export function ProductDetailClient({
   const [cartState, setCartState] = useState(cartSummary);
   const [inWishlist, setInWishlist] = useState<boolean>(initialInWishlist);
   const [headerWishlistCount, setHeaderWishlistCount] = useState<number>(wishlistCount);
+  const [notifySubscribed, setNotifySubscribed] = useState(false);
+  const [notifyBusy, setNotifyBusy] = useState(false);
+  const [savedLists, setSavedLists] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedListId, setSelectedListId] = useState("");
+  const [listBusy, setListBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    if (!product.isAvailable) {
+      fetch(`/api/store/notify-me?productId=${product.id}`)
+        .then((r) => r.json())
+        .then((d) => setNotifySubscribed(Boolean(d.subscribed)))
+        .catch(() => {});
+    }
+    fetch("/api/store/lists")
+      .then((r) => r.json())
+      .then((d) => {
+        const listArr = d.lists || [];
+        setSavedLists(listArr);
+        if (listArr[0]?.id) setSelectedListId(listArr[0].id);
+      })
+      .catch(() => {});
+  }, [isLoggedIn, product.id, product.isAvailable]);
+
+  const handleToggleNotifyMe = async () => {
+    if (!isLoggedIn) {
+      router.push(`/login?callbackUrl=/store/products/${product.id}`);
+      return;
+    }
+    setNotifyBusy(true);
+    try {
+      if (notifySubscribed) {
+        await fetch(`/api/store/notify-me?productId=${product.id}`, {
+          method: "DELETE",
+        });
+        setNotifySubscribed(false);
+        setToastMessage("Unsubscribed from back-in-stock alerts.");
+      } else {
+        const res = await fetch("/api/store/notify-me", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId: product.id }),
+        });
+        const d = await res.json();
+        setNotifySubscribed(true);
+        setToastMessage(d.message || "We will notify you when back in stock!");
+      }
+    } finally {
+      setNotifyBusy(false);
+    }
+  };
+
+  const handleSaveToList = async () => {
+    if (!isLoggedIn) {
+      router.push(`/login?callbackUrl=/store/products/${product.id}`);
+      return;
+    }
+    setListBusy(true);
+    try {
+      let targetListId = selectedListId;
+      if (!targetListId) {
+        const createRes = await fetch("/api/store/lists", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "My Reorder List", items: [] }),
+        });
+        const created = await createRes.json();
+        targetListId = created.list?.id;
+        if (created.list) {
+          setSavedLists((prev) => [created.list, ...prev]);
+          setSelectedListId(created.list.id);
+        }
+      }
+      if (targetListId) {
+        await fetch("/api/store/lists", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            listId: targetListId,
+            productId: product.id,
+            quantity: selectedQty,
+          }),
+        });
+        setToastMessage("Added to your Saved Shopping List!");
+      }
+    } finally {
+      setListBusy(false);
+    }
+  };
 
   const handleToggleWishlist = () => {
     if (!isLoggedIn) {
@@ -673,6 +762,58 @@ export function ProductDetailClient({
                     <span className="opacity-40">•</span>
                     <span className="font-mono">₹{totalAmountRupees}</span>
                   </button>
+                </div>
+
+                {/* Back-in-Stock Notify Me & Save to Shopping List */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {!product.isAvailable && (
+                    <button
+                      type="button"
+                      data-testid="notify-me-btn"
+                      disabled={notifyBusy}
+                      onClick={handleToggleNotifyMe}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                        notifySubscribed
+                          ? "bg-amber-50 text-amber-800 border-amber-300"
+                          : "bg-slate-900 hover:bg-slate-800 text-white border-slate-900"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">
+                        {notifySubscribed ? "notifications_off" : "notifications_active"}
+                      </span>
+                      <span>
+                        {notifySubscribed
+                          ? "Subscribed · Unsubscribe"
+                          : "Notify Me When Back in Stock"}
+                      </span>
+                    </button>
+                  )}
+
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    {savedLists.length > 0 && (
+                      <select
+                        value={selectedListId}
+                        onChange={(e) => setSelectedListId(e.target.value)}
+                        className="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold"
+                      >
+                        {savedLists.map((l) => (
+                          <option key={l.id} value={l.id}>
+                            {l.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="save-to-list-btn"
+                      disabled={listBusy}
+                      onClick={handleSaveToList}
+                      className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">playlist_add</span>
+                      <span>{listBusy ? "Saving..." : "Save to List"}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Bulk WhatsApp Link */}
