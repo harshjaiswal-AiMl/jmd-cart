@@ -196,6 +196,15 @@ export const NAV_ITEMS: NavItem[] = [
     roles: [...ADMIN_ROLES, UserRole.DELIVERY],
   },
   {
+    id: "dispatch-packing",
+    group: "Orders & Dispatch",
+    label: "Order Packing Boxes",
+    icon: "Package",
+    href: "/godown/dispatch/packing",
+    roles: [...GODOWN_AND_ADMIN],
+    requiredPermission: Permission.DISPATCH_MANAGE,
+  },
+  {
     id: "del-zones",
     group: "Orders & Dispatch",
     label: "Delivery Zones",

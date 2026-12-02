@@ -1185,7 +1185,10 @@ model DispatchRunOrder {
 model OrderPackage {
   id          String   @id @default(cuid())
   orderId     String   @map("order_id")
+  boxNumber   Int      @default(1) @map("box_number")
   bundleCount Int      @default(1) @map("bundle_count")
+  weightKg    Float?   @map("weight_kg")
+  items       Json?    @map("items")
   packedBy    String?  @map("packed_by")
   notes       String?
   createdAt   DateTime @default(now()) @map("created_at")
