@@ -34,6 +34,7 @@ import {
   PauseCircle,
   Calendar,
   Edit3,
+  User,
 } from "lucide-react";
 
 import { OrderPriceResult } from "@/modules/pricing/pricing.types";
@@ -2916,59 +2917,59 @@ export function PosClient({
   const heldTabsCount = tabs.filter((t) => t.isHeld).length;
 
   return (
-    <div className="flex flex-col h-screen bg-[#FEFDF7] text-slate-900 select-none overflow-hidden font-sans">
-      {/* 1. Brand Light Command Header (#FEFDF7 / White with #790E11 Maroon & #FDAF18 Amber accents) */}
-      <header className="bg-[#FEFDF7] text-slate-900 px-3 sm:px-4 py-1 flex items-center justify-between gap-3 shadow-xs shrink-0 border-b-2 border-[#790E11]/20 h-11 z-30">
+    <div className="flex flex-col h-screen bg-[#eff1f3] text-[#474747] select-none overflow-hidden font-sans">
+      {/* 1. Crisp Light POS Command Header */}
+      <header className="bg-white text-[#474747] px-4 py-2 flex items-center justify-between gap-3 shrink-0 border-b border-[#dee2e6] h-14 z-30">
         {/* Left: Brand & Station Context */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-white border border-[#790E11]/20 p-0.5 flex items-center justify-center shrink-0 shadow-2xs">
-            <img src="/brand/jmd-cart-logo.png" alt="JMD POS Logo" width={28} height={28} className="w-full h-full object-contain" />
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-white border border-[#dee2e6] p-1 flex items-center justify-center shrink-0">
+            <img src="/brand/jmd-cart-logo.png" alt="JMD POS Logo" width={32} height={32} className="w-full h-full object-contain" />
           </div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-sm font-black tracking-tight text-[#790E11] uppercase">Shop POS</h1>
-            <span className="bg-[#790E11] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[16px] font-bold tracking-tight text-[#474747]">Shop POS</h1>
+            <span className="bg-[#0d6efd]/10 text-[#0d6efd] text-[12px] font-semibold px-2.5 py-0.5 rounded-full">
               {locationName}
             </span>
-            <span className="text-slate-400 text-xs hidden md:inline">·</span>
-            <span className="text-slate-700 text-xs hidden md:inline font-semibold">
-              Cashier: <strong className="text-slate-900">{cashierName}</strong>
+            <span className="text-[#dee2e6] text-sm hidden md:inline">|</span>
+            <span className="text-[#5b6166] text-[13px] hidden md:inline font-medium">
+              Cashier: <strong className="text-[#474747] font-semibold">{cashierName}</strong>
             </span>
             {isAdmin && activeTab.billDate && activeTab.billDate !== todayStr && (
-              <span className="inline-flex items-center gap-1 bg-[#FDAF18] text-slate-950 px-2 py-0.5 rounded font-black text-[10px] uppercase tracking-wider shadow-xs border border-[#FC830D]">
-                <Calendar className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 bg-[#ffc107]/20 text-[#b38600] px-2.5 py-0.5 rounded-full font-semibold text-[12px] border border-[#ffc107]/40">
+                <Calendar className="w-3.5 h-3.5" />
                 Backdated: {activeTab.billDate}
               </span>
             )}
           </div>
         </div>
 
-        {/* Center: Bill Tabs with compact [+ New (F3)] and [Hold (F4)] */}
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 max-w-xl">
+        {/* Center: Bill Tabs with [+ New (F3)] and [Hold (F4)] */}
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 max-w-xl">
           {tabs.map((tab, idx) => {
             const isActive = tab.id === activeTabId;
             return (
               <div
                 key={tab.id}
                 onClick={() => setActiveTabId(tab.id)}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all border ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer transition-all border ${
                   isActive
-                    ? "bg-[#790E11] text-white border-[#790E11] shadow-xs"
+                    ? "bg-[#0d6efd] text-white border-[#0d6efd]"
                     : tab.isHeld
-                    ? "bg-[#FFF1D6] text-[#790E11] border-[#FDAF18] hover:bg-[#FDAF18]/30"
-                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                    ? "bg-[#ffc107]/15 text-[#b38600] border-[#ffc107]/40 hover:bg-[#ffc107]/25"
+                    : "bg-[#f8f9fa] text-[#5b6166] border-[#dee2e6] hover:bg-[#eff1f3]"
                 }`}
               >
-                {tab.isHeld && <PauseCircle className="w-3 h-3 text-[#FC830D] shrink-0" />}
-                <span className="truncate max-w-[100px] text-[11px]">
+                {tab.isHeld && <PauseCircle className="w-3.5 h-3.5 text-[#b38600] shrink-0" />}
+                <span className="truncate max-w-[110px]">
                   {tab.tabTitle || `Bill ${idx + 1}`}
                 </span>
                 {tabs.length > 1 && (
                   <button
                     onClick={(e) => handleCloseTab(tab.id, e)}
-                    className={`p-0.5 rounded ${isActive ? "text-white/80 hover:text-white" : "text-slate-400 hover:text-slate-800"}`}
+                    className={`p-0.5 rounded ${isActive ? "text-white/80 hover:text-white" : "text-[#939aa0] hover:text-[#474747]"}`}
                     title="Close tab"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -2978,9 +2979,9 @@ export function PosClient({
           <button
             onClick={handleCreateNewTab}
             title="Open new bill (F3)"
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FDAF18] hover:bg-[#FC830D] text-slate-950 border border-[#FC830D] shadow-2xs transition shrink-0 cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#0d6efd]/10 hover:bg-[#0d6efd]/20 text-[#0d6efd] border border-[#0d6efd]/20 transition shrink-0 cursor-pointer"
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-3.5 h-3.5" />
             <span>New (F3)</span>
           </button>
 
@@ -2988,9 +2989,9 @@ export function PosClient({
             onClick={handleHoldCurrentBill}
             title="Hold current bill (F4)"
             disabled={activeTab.cart.length === 0}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 disabled:opacity-40 transition shrink-0 cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-white hover:bg-[#f8f9fa] text-[#474747] border border-[#dee2e6] disabled:opacity-40 transition shrink-0 cursor-pointer"
           >
-            <PauseCircle className="w-3 h-3 text-[#FC830D]" />
+            <PauseCircle className="w-3.5 h-3.5 text-[#ffc107]" />
             <span>Hold (F4)</span>
           </button>
 
@@ -2998,63 +2999,63 @@ export function PosClient({
             <button
               onClick={() => setShowHeldModal(true)}
               title="View held bills (F5)"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FFF1D6] text-[#790E11] border border-[#FDAF18] shadow-xs shrink-0 cursor-pointer"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#ffc107]/15 text-[#b38600] border border-[#ffc107]/40 shrink-0 cursor-pointer"
             >
               <span>Held ({heldTabsCount})</span>
             </button>
           )}
         </div>
 
-        {/* Right: Unified Action Button Family */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right: Action Buttons */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setShowQuickAddModal(true)}
-            className="h-7 px-2.5 rounded-lg text-xs font-bold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 flex items-center gap-1 shadow-2xs transition cursor-pointer"
+            className="h-9 px-3 rounded-lg text-[13px] font-semibold bg-[#02c27a]/12 hover:bg-[#02c27a]/20 text-[#02c27a] border border-[#02c27a]/30 flex items-center gap-1.5 transition cursor-pointer"
             title="Quick create new product"
           >
-            <Plus className="w-3 h-3 text-emerald-700" />
-            <span>+ Product</span>
+            <Plus className="w-4 h-4" />
+            <span>Product</span>
           </button>
           <button
             type="button"
             onClick={() => handleOpenEditProductMaster()}
-            className="h-7 px-2.5 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 flex items-center gap-1 shadow-2xs transition cursor-pointer"
+            className="h-9 px-3 rounded-lg text-[13px] font-semibold bg-white hover:bg-[#f8f9fa] text-[#474747] border border-[#dee2e6] flex items-center gap-1.5 transition cursor-pointer"
             title="Edit product master details (Alt+M)"
           >
-            <Edit3 className="w-3 h-3 text-[#790E11]" />
+            <Edit3 className="w-3.5 h-3.5 text-[#0d6efd]" />
             <span>Master</span>
-            <kbd className="text-[9px] bg-slate-100 text-slate-700 px-1 py-0.2 rounded font-mono">Alt+M</kbd>
+            <kbd className="text-[10px] bg-[#eff1f3] text-[#5b6166] px-1.5 py-0.5 rounded font-mono">Alt+M</kbd>
           </button>
           <button
             type="button"
             onClick={() => setShowTodaySalesModal(true)}
-            className="h-7 px-2.5 rounded-lg text-xs font-bold bg-white hover:bg-amber-50 text-slate-800 border border-slate-300 flex items-center gap-1 shadow-2xs transition cursor-pointer"
+            className="h-9 px-3 rounded-lg text-[13px] font-semibold bg-white hover:bg-[#f8f9fa] text-[#474747] border border-[#dee2e6] flex items-center gap-1.5 transition cursor-pointer"
             title="Today's total sales summary"
           >
-            <Banknote className="w-3 h-3 text-[#FC830D]" />
+            <Banknote className="w-4 h-4 text-[#02c27a]" />
             <span>Today</span>
           </button>
 
-          <div className="h-4 w-px bg-slate-300 mx-0.5 hidden xl:block" />
+          <div className="h-5 w-px bg-[#dee2e6] mx-0.5 hidden xl:block" />
 
           <Link
             href="/app/pro?tab=products"
-            className="hidden xl:inline-flex h-7 px-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 items-center gap-1 transition"
+            className="hidden xl:inline-flex h-9 px-3 rounded-lg text-[13px] font-medium bg-white hover:bg-[#f8f9fa] text-[#5b6166] border border-[#dee2e6] items-center gap-1.5 transition"
             title="Mobile Catalog & Price Tier Manager"
           >
-            <Smartphone className="w-3 h-3 text-[#790E11]" />
+            <Smartphone className="w-3.5 h-3.5 text-[#7928ca]" />
             <span>PRO Catalog</span>
           </Link>
           <Link
             href="/godown/stock"
-            className="hidden xl:inline-flex h-7 px-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 items-center transition"
+            className="hidden xl:inline-flex h-9 px-3 rounded-lg text-[13px] font-medium bg-white hover:bg-[#f8f9fa] text-[#5b6166] border border-[#dee2e6] items-center transition"
           >
             Stock
           </Link>
           <Link
             href="/admin"
-            className="hidden xl:inline-flex h-7 px-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 items-center transition"
+            className="hidden xl:inline-flex h-9 px-3 rounded-lg text-[13px] font-medium bg-white hover:bg-[#f8f9fa] text-[#5b6166] border border-[#dee2e6] items-center transition"
           >
             Dashboard
           </Link>
@@ -3094,17 +3095,17 @@ export function PosClient({
         </div>
       )}
 
-      {/* 2. Unified POS Voucher & Party Strip (Slim, Scannable ~42px) */}
-      <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs shrink-0 z-20">
+      {/* 2. Unified POS Voucher & Party Strip */}
+      <div className="bg-white border-b border-[#dee2e6] px-4 py-2 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
         {/* Left: Date & Voucher Preview Chips */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-[11px] font-mono">
-            <span className="text-slate-500 font-sans font-bold text-[10px] uppercase">Date:</span>
-            <span className="font-bold text-slate-800">{todayFormattedWithDay}</span>
+          <div className="flex items-center gap-1.5 bg-[#f8f9fa] border border-[#dee2e6] px-3 py-1.5 rounded-lg text-[13px] font-mono">
+            <span className="text-[#939aa0] font-sans font-semibold text-[11px] uppercase">Date:</span>
+            <span className="font-semibold text-[#474747]">{todayFormattedWithDay}</span>
           </div>
-          <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-[11px] font-mono">
-            <span className="text-slate-500 font-sans font-bold text-[10px] uppercase">Vch:</span>
-            <span className="font-bold text-slate-900">
+          <div className="flex items-center gap-1.5 bg-[#f8f9fa] border border-[#dee2e6] px-3 py-1.5 rounded-lg text-[13px] font-mono">
+            <span className="text-[#939aa0] font-sans font-semibold text-[11px] uppercase">Vch:</span>
+            <span className="font-semibold text-[#474747]">
               {initialEditInvoice?.number
                 ? `${initialEditInvoice.number} (Editing)`
                 : activeTab.id === "tab-edit" && activeTab.tabTitle?.startsWith("Edit: ")
@@ -3116,40 +3117,40 @@ export function PosClient({
           </div>
         </div>
 
-        {/* Center: Compact Party Card with Expand/Edit toggle */}
-        <div className="flex items-center gap-2 flex-1 min-w-[300px] max-w-3xl">
-          <div className="flex items-center gap-2 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 px-2.5 py-1 rounded flex-1 transition-all">
-            <div className="w-5 h-5 rounded bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
-              <span className="text-[11px]">👤</span>
+        {/* Center: Party Card */}
+        <div className="flex items-center gap-2.5 flex-1 min-w-[320px] max-w-3xl">
+          <div className="flex items-center gap-2.5 bg-[#f8f9fa] hover:bg-[#eff1f3]/70 border border-[#dee2e6] px-3 py-1.5 rounded-xl flex-1 transition-all">
+            <div className="w-7 h-7 rounded-lg bg-[#0d6efd]/10 text-[#0d6efd] flex items-center justify-center shrink-0">
+              <User className="w-4 h-4" />
             </div>
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className="font-bold text-sm text-slate-900 truncate">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <span className="font-semibold text-[15px] text-[#474747] truncate">
                 {selectedParty ? selectedParty.name : (activeTab.walkInName || "Counter Sale (Walk-in)")}
               </span>
               {!selectedParty && !(isEditMode && isEditPartyLocked) && (
                 <button
                   type="button"
                   onClick={() => setCounterDetailsOpen(true)}
-                  className="text-[11px] font-bold text-[#790E11] hover:underline shrink-0 cursor-pointer"
+                  className="text-[12px] font-semibold text-[#0d6efd] hover:underline shrink-0 cursor-pointer"
                   title="Add optional walk-in customer name & mobile"
                 >
                   + Details
                 </button>
               )}
               {selectedParty?.phone && (
-                <span className="text-[11px] font-mono text-slate-500 shrink-0 hidden sm:inline">
+                <span className="text-[13px] font-mono text-[#5b6166] shrink-0 hidden sm:inline">
                   {selectedParty.phone}
                 </span>
               )}
               {/* Balance Badge */}
-              <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded border shrink-0 ${
+              <span className={`text-[12px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${
                 selectedParty
                   ? selectedParty.currentOutstandingPaise > 0
-                    ? "bg-rose-50 text-rose-700 border-rose-200"
+                    ? "bg-[#fc185a]/10 text-[#fc185a] border-[#fc185a]/30"
                     : selectedParty.currentOutstandingPaise < 0
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-slate-100 text-slate-600 border-slate-200"
-                  : "bg-slate-100 text-slate-500 border-slate-200"
+                    ? "bg-[#02c27a]/10 text-[#02c27a] border-[#02c27a]/30"
+                    : "bg-[#eff1f3] text-[#5b6166] border-[#dee2e6]"
+                  : "bg-[#eff1f3] text-[#5b6166] border-[#dee2e6]"
               }`}>
                 {selectedParty
                   ? selectedParty.currentOutstandingPaise > 0
@@ -3162,15 +3163,15 @@ export function PosClient({
             </div>
 
             {/* Tier Selector Chips */}
-            <div className="flex items-center gap-0.5 bg-slate-200/70 p-0.5 rounded text-[11px] shrink-0 font-bold">
-              <span className="text-[9px] text-slate-500 uppercase px-1">Tier:</span>
+            <div className="flex items-center gap-0.5 bg-[#eff1f3] p-0.5 rounded-lg text-[12px] shrink-0 font-semibold border border-[#dee2e6]">
+              <span className="text-[11px] text-[#939aa0] uppercase px-1.5">Tier:</span>
               <button
                 type="button"
                 onClick={() => handleTierChange("AUTO")}
-                className={`px-1.5 py-0.2 rounded text-[10px] transition ${
+                className={`px-2 py-1 rounded-md text-[12px] transition ${
                   activeTab.selectedTierMode === "AUTO"
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#0d6efd] text-white"
+                    : "text-[#5b6166] hover:text-[#474747]"
                 }`}
                 title="Auto Tier based on Party"
               >
@@ -3179,10 +3180,10 @@ export function PosClient({
               <button
                 type="button"
                 onClick={() => handleTierChange("WHOLESALER")}
-                className={`px-1.5 py-0.2 rounded text-[10px] transition ${
+                className={`px-2 py-1 rounded-md text-[12px] transition ${
                   activeTab.selectedTierMode === "WHOLESALER"
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#0d6efd] text-white"
+                    : "text-[#5b6166] hover:text-[#474747]"
                 }`}
                 title="Wholesaler (Tier A)"
               >
@@ -3191,10 +3192,10 @@ export function PosClient({
               <button
                 type="button"
                 onClick={() => handleTierChange("RETAILER")}
-                className={`px-1.5 py-0.2 rounded text-[10px] transition ${
+                className={`px-2 py-1 rounded-md text-[12px] transition ${
                   activeTab.selectedTierMode === "RETAILER"
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#0d6efd] text-white"
+                    : "text-[#5b6166] hover:text-[#474747]"
                 }`}
                 title="Retailer (Tier B)"
               >
@@ -3203,10 +3204,10 @@ export function PosClient({
               <button
                 type="button"
                 onClick={() => handleTierChange("CUSTOMER")}
-                className={`px-1.5 py-0.2 rounded text-[10px] transition ${
+                className={`px-2 py-1 rounded-md text-[12px] transition ${
                   activeTab.selectedTierMode === "CUSTOMER"
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#0d6efd] text-white"
+                    : "text-[#5b6166] hover:text-[#474747]"
                 }`}
                 title="Customer (Tier C)"
               >
@@ -3228,11 +3229,11 @@ export function PosClient({
                     setIsEditPartyLocked(false);
                   }
                 }}
-                className="h-7 px-2.5 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-400 text-xs font-bold text-amber-950 flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer"
+                className="h-8 px-3 rounded-lg bg-[#ffc107]/20 hover:bg-[#ffc107]/30 border border-[#ffc107]/50 text-[13px] font-semibold text-[#b38600] flex items-center gap-1.5 shrink-0 cursor-pointer"
                 title="Customer name is locked on billed invoices. Click to unlock if you intentionally need to change it."
               >
-                <span>🔒 Party Fixed</span>
-                <span className="underline text-[10px] ml-0.5">Change</span>
+                <span>Party Fixed</span>
+                <span className="underline text-[11px] ml-0.5">Change</span>
               </button>
             ) : (
               <button
@@ -3242,12 +3243,12 @@ export function PosClient({
                   setPartyPopupReason("alt_p");
                   setIsPartyPopupOpen(true);
                 }}
-                className="h-7 px-2.5 rounded-lg bg-white hover:bg-amber-50 border border-[#790E11]/40 text-xs font-bold text-slate-800 flex items-center gap-1.5 shadow-2xs shrink-0 cursor-pointer"
+                className="h-8 px-3 rounded-lg bg-white hover:bg-[#f8f9fa] border border-[#0d6efd]/40 text-[13px] font-semibold text-[#0d6efd] flex items-center gap-1.5 shrink-0 cursor-pointer"
                 title="Search or select party (Alt+P)"
               >
-                <Edit3 className="w-3 h-3 text-[#790E11]" />
+                <Edit3 className="w-3.5 h-3.5" />
                 <span>Party</span>
-                <kbd className="text-[10px] bg-slate-100 text-slate-700 px-1 py-0.2 rounded font-mono font-bold">Alt+P</kbd>
+                <kbd className="text-[11px] bg-[#eff1f3] text-[#5b6166] px-1.5 py-0.5 rounded font-mono font-semibold">Alt+P</kbd>
               </button>
             )}
 
@@ -3501,9 +3502,9 @@ export function PosClient({
           
 
           {/* Fast Item Search Bar (Ctrl+K) */}
-          <div className="px-3 py-1.5 border-b border-slate-200 bg-slate-50/50 relative shrink-0">
+          <div className="px-4 py-2.5 border-b border-[#dee2e6] bg-white relative shrink-0">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#939aa0] pointer-events-none" />
               <input
                 id="pos-item-search"
                 ref={itemSearchInputRef}
@@ -3564,18 +3565,18 @@ export function PosClient({
                     }
                   }
                 }}
-                className="w-full pl-9 pr-24 py-1.5 bg-white border border-slate-300 rounded-lg text-xs md:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs transition"
+                className="w-full pl-11 pr-24 py-2.5 bg-[#f8f9fa] border border-[#dee2e6] rounded-xl text-[15px] text-[#474747] placeholder-[#939aa0] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0d6efd] focus:border-[#0d6efd] transition"
               />
-              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
                 {itemSearchTerm && (
                   <button
                     onClick={() => setItemSearchTerm("")}
-                    className="p-1 text-slate-400 hover:text-slate-600 text-xs font-black mr-1"
+                    className="p-1 text-[#939aa0] hover:text-[#474747] text-sm font-bold mr-1"
                   >
                     ✕
                   </button>
                 )}
-                <span className="hidden sm:inline-block font-mono text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                <span className="hidden sm:inline-block font-mono text-[11px] font-semibold text-[#5b6166] bg-white px-2 py-0.5 rounded border border-[#dee2e6]">
                   Ctrl+K
                 </span>
               </div>
@@ -3720,18 +3721,18 @@ export function PosClient({
 
           {/* FMCG Sales Voucher Ledger Grid (Text-Until-Focused Hero Grid) */}
           <div className="flex-1 overflow-y-auto bg-white">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-[14px]">
                 <thead>
-                  <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-700 tracking-wider sticky top-0 z-10 shadow-2xs select-none">
-                    <th className="py-2 px-2.5 w-11 text-center border-r border-slate-200">#</th>
-                    <th className="py-2 px-3 min-w-[260px] border-r border-slate-200">Item Description</th>
-                    <th className="py-2 px-2 w-20 text-center border-r border-slate-200">Qty</th>
-                    <th className="py-2 px-2 w-24 text-center border-r border-slate-200">Unit</th>
-                    <th className="py-2 px-2 w-26 text-right border-r border-slate-200">List Price</th>
-                    <th className="py-2 px-2 w-28 text-right border-r border-slate-200">Rate (₹)</th>
-                    <th className="py-2 px-2 w-20 text-center border-r border-slate-200">Disc %</th>
-                    <th className="py-2 px-3 w-32 text-right border-r border-slate-200">Amount (₹)</th>
-                    <th className="py-2 px-2 w-14 text-center">Act</th>
+                  <tr className="bg-[#eff1f3] border-b border-[#dee2e6] text-[12px] font-semibold uppercase text-[#474747] tracking-wider sticky top-0 z-10 select-none">
+                    <th className="py-2.5 px-2.5 w-12 text-center border-r border-[#dee2e6]">#</th>
+                    <th className="py-2.5 px-3 min-w-[260px] border-r border-[#dee2e6]">Item Description</th>
+                    <th className="py-2.5 px-2 w-22 text-center border-r border-[#dee2e6]">Qty</th>
+                    <th className="py-2.5 px-2 w-28 text-center border-r border-[#dee2e6]">Unit</th>
+                    <th className="py-2.5 px-2 w-28 text-right border-r border-[#dee2e6]">List Price</th>
+                    <th className="py-2.5 px-2 w-28 text-right border-r border-[#dee2e6]">Rate (₹)</th>
+                    <th className="py-2.5 px-2 w-22 text-center border-r border-[#dee2e6]">Disc %</th>
+                    <th className="py-2.5 px-3 w-32 text-right border-r border-[#dee2e6]">Amount (₹)</th>
+                    <th className="py-2.5 px-2 w-16 text-center">Act</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -4054,28 +4055,28 @@ export function PosClient({
           </div>
         </section>
 
-        {/* Right Pane: Compact Bill Summary & Sticky Settlement Bar */}
-        <aside className="w-full lg:w-96 bg-slate-50/50 flex flex-col justify-between shrink-0 border-l border-slate-200 h-full overflow-hidden">
+        {/* Right Pane: Bill Summary & Sticky Settlement Bar */}
+        <aside className="w-full lg:w-[420px] xl:w-[440px] bg-[#eff1f3] flex flex-col justify-between shrink-0 border-l border-[#dee2e6] h-full overflow-hidden">
           {/* Scrollable Upper Section */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
             {/* Error Message Banner */}
             {errorMessage && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-2 shadow-2xs">
+              <div className="p-3.5 rounded-xl bg-[#fc185a]/10 border border-[#fc185a]/30 text-[#fc185a] text-[13px] flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span className="font-semibold leading-relaxed">{errorMessage}</span>
                 </div>
-                <button onClick={() => setErrorMessage(null)} className="text-xs font-black text-rose-600 hover:text-rose-900 p-0.5">✕</button>
+                <button onClick={() => setErrorMessage(null)} className="text-xs font-bold p-0.5">✕</button>
               </div>
             )}
 
             {/* Order Discount % */}
-            <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-slate-200 shadow-2xs">
-              <label className="font-bold text-xs text-slate-700 flex items-center gap-1.5">
-                <Percent className="w-3.5 h-3.5 text-blue-600" />
-                <span>Order Discount:</span>
+            <div className="flex items-center justify-between gap-2 bg-white p-3 rounded-xl border border-[#dee2e6]">
+              <label className="font-semibold text-[14px] text-[#474747] flex items-center gap-2">
+                <Percent className="w-4 h-4 text-[#0d6efd]" />
+                <span>Order Discount</span>
               </label>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <input
                   id="order-discount"
                   type="number"
@@ -4085,66 +4086,69 @@ export function PosClient({
                   value={activeTab.orderDiscountPercent}
                   onChange={(e) => updateActiveTab({ orderDiscountPercent: e.target.value })}
                   title="Order discount % (Alt+D)"
-                  className="w-16 px-2 py-0.5 text-right font-black text-xs bg-slate-50 border border-slate-300 rounded focus:ring-1 focus:ring-blue-600"
+                  className="w-20 h-9 px-2.5 text-right font-bold text-[15px] bg-[#f8f9fa] border border-[#dee2e6] rounded-lg focus:ring-2 focus:ring-[#0d6efd] focus:outline-none"
                 />
-                <span className="text-slate-500 font-bold text-xs">%</span>
+                <span className="text-[#5b6166] font-semibold text-[14px]">%</span>
               </div>
             </div>
 
             {/* Financial Breakdown Stack */}
-            <div className="space-y-1.5 p-3 rounded-xl bg-white border border-slate-200 text-xs shadow-2xs">
-              <div className="flex justify-between text-slate-600 font-medium text-[11px]">
-                <span>Subtotal (MRP):</span>
-                <span className="font-mono font-bold text-slate-800">₹{(subtotalMrpPaise / 100).toFixed(2)}</span>
+            <div className="space-y-2 p-4 rounded-2xl bg-white border border-[#dee2e6]">
+              <div className="flex justify-between text-[#5b6166] font-medium text-[14px]">
+                <span>Subtotal (MRP)</span>
+                <span className="font-mono font-semibold tabular-nums text-[#474747]">₹{(subtotalMrpPaise / 100).toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-emerald-700 font-bold text-[11px]">
-                <span>Savings / Discount:</span>
-                <span className="font-mono text-emerald-700">-₹{(totalDiscountPaise / 100).toFixed(2)}</span>
+              <div className="flex justify-between text-[#02c27a] font-semibold text-[14px]">
+                <span>Savings / Discount</span>
+                <span className="font-mono tabular-nums">-₹{(totalDiscountPaise / 100).toFixed(2)}</span>
               </div>
               {activeTab.documentType === "GST" && (
                 <>
-                  <div className="flex justify-between text-slate-600 font-medium text-[11px]">
-                    <span>Taxable Value:</span>
-                    <span className="font-mono font-bold text-slate-800">₹{(taxablePaise / 100).toFixed(2)}</span>
+                  <div className="flex justify-between text-[#5b6166] font-medium text-[14px]">
+                    <span>Taxable Value</span>
+                    <span className="font-mono font-semibold tabular-nums text-[#474747]">₹{(taxablePaise / 100).toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600 font-medium text-[11px]">
-                    <span>CGST / SGST:</span>
-                    <span className="font-mono font-bold text-slate-800">₹{((cgstPaise + sgstPaise) / 100).toFixed(2)}</span>
+                  <div className="flex justify-between text-[#5b6166] font-medium text-[14px]">
+                    <span>CGST / SGST</span>
+                    <span className="font-mono font-semibold tabular-nums text-[#474747]">₹{((cgstPaise + sgstPaise) / 100).toFixed(2)}</span>
                   </div>
                 </>
               )}
-              <div className="flex justify-between text-slate-500 font-medium text-[11px] pt-1 border-t border-slate-100">
-                <span>Round-off:</span>
-                <span className="font-mono font-bold text-slate-700">
+              <div className="flex justify-between text-[#939aa0] font-medium text-[13px] pt-2 border-t border-[#dee2e6]">
+                <span>Round-off</span>
+                <span className="font-mono font-semibold tabular-nums text-[#474747]">
                   {roundoffPaise >= 0 ? `+₹${(roundoffPaise / 100).toFixed(2)}` : `-₹${(Math.abs(roundoffPaise) / 100).toFixed(2)}`}
                 </span>
               </div>
             </div>
 
-            {/* Grand Total Hero Card (Brand Maroon Highlight Card) */}
-            <div className="p-3.5 rounded-xl bg-[#790E11] text-white shadow-md space-y-1 border-2 border-[#FDAF18]">
+            {/* Grand Total Hero Card */}
+            <div
+              className="p-4 rounded-2xl text-white shadow-sm space-y-1.5"
+              style={{ background: "linear-gradient(310deg, #005bea 0%, #00c6fb 100%)" }}
+            >
               <div className="flex justify-between items-center">
-                <span className="text-[13px] font-bold uppercase tracking-wider text-amber-100">NET PAYABLE</span>
-                <span className="text-xs font-bold bg-white/15 text-[#FDAF18] px-2 py-0.5 rounded uppercase">
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-white/90">NET PAYABLE</span>
+                <span className="text-[12px] font-semibold bg-white/20 text-white px-2.5 py-0.5 rounded-full">
                   {activeTab.documentType === "GST" ? "GST Invoice" : "Retail Invoice"}
                 </span>
               </div>
-              <div className="text-[30px] leading-tight font-black font-mono text-[#FDAF18] tracking-tight">
+              <div className="text-[34px] leading-tight font-bold font-mono tabular-nums text-white tracking-tight">
                 ₹{(totalAmountPaise / 100).toFixed(2)}
               </div>
               {amountInWords && (
-                <p className="text-xs text-amber-50/90 pt-1 border-t border-white/15 leading-snug">
+                <p className="text-[12px] text-white/90 pt-1.5 border-t border-white/20 leading-snug">
                   {amountInWords}
                 </p>
               )}
             </div>
 
             {/* Payment Mode Selector Segmented Control */}
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500 block uppercase tracking-wider">
+            <div className="space-y-1.5 bg-white p-3.5 rounded-2xl border border-[#dee2e6]">
+              <label className="text-[12px] font-semibold text-[#5b6166] block uppercase tracking-wider">
                 Payment Tender Mode
               </label>
-              <div className="grid grid-cols-3 gap-1 bg-slate-200/60 p-0.5 rounded-lg border border-slate-200">
+              <div className="grid grid-cols-3 gap-1.5 bg-[#eff1f3] p-1 rounded-xl border border-[#dee2e6]">
                 <button
                   type="button"
                   data-testid="pos-mode-cash"
@@ -4155,13 +4159,13 @@ export function PosClient({
                       handleFinalizeBill(undefined, "thermal", "CASH");
                     }
                   }}
-                  className={`py-1.5 px-2 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-2.5 px-2 rounded-lg text-[14px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     activeTab.paymentMode === PaymentMode.CASH
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "text-slate-700 hover:text-slate-900"
+                      ? "bg-[#0d6efd] text-white shadow-xs"
+                      : "text-[#474747] hover:bg-white"
                   }`}
                 >
-                  <Banknote className="w-3.5 h-3.5 text-emerald-400" />
+                  <Banknote className="w-4 h-4" />
                   <span>Cash</span>
                 </button>
 
@@ -4175,13 +4179,13 @@ export function PosClient({
                       handleFinalizeBill(undefined, "thermal", "UPI");
                     }
                   }}
-                  className={`py-1.5 px-2 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-2.5 px-2 rounded-lg text-[14px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     activeTab.paymentMode === PaymentMode.UPI
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "text-slate-700 hover:text-slate-900"
+                      ? "bg-[#0d6efd] text-white shadow-xs"
+                      : "text-[#474747] hover:bg-white"
                   }`}
                 >
-                  <Smartphone className="w-3.5 h-3.5 text-sky-400" />
+                  <Smartphone className="w-4 h-4" />
                   <span>UPI</span>
                 </button>
 
@@ -4195,54 +4199,54 @@ export function PosClient({
                       handleFinalizeBill(undefined, "thermal", "CREDIT");
                     }
                   }}
-                  className={`py-1.5 px-2 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-2.5 px-2 rounded-lg text-[14px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     activeTab.paymentMode === PaymentMode.CREDIT
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "text-slate-700 hover:text-slate-900"
+                      ? "bg-[#0d6efd] text-white shadow-xs"
+                      : "text-[#474747] hover:bg-white"
                   }`}
                 >
-                  <CreditCard className="w-3.5 h-3.5 text-amber-400" />
+                  <CreditCard className="w-4 h-4" />
                   <span>Credit</span>
                 </button>
               </div>
-            </div>
 
-            {/* Document Type: Retail Bill vs GST Bill (Alt+G) */}
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500 block uppercase tracking-wider">
-                Invoice Format (Alt+G)
-              </label>
-              <div className="grid grid-cols-2 gap-1 bg-slate-200/60 p-0.5 rounded-lg border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => updateActiveTab({ documentType: "RETAIL" })}
-                  className={`py-1 px-2 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-                    (activeTab.documentType ?? "RETAIL") === "RETAIL"
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "text-slate-700 hover:text-slate-900"
-                  }`}
-                >
-                  <span>Retail Bill</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateActiveTab({ documentType: "GST" })}
-                  className={`py-1 px-2 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-                    activeTab.documentType === "GST"
-                      ? "bg-purple-900 text-white shadow-xs ring-1 ring-purple-500"
-                      : "text-slate-700 hover:text-slate-900"
-                  }`}
-                >
-                  <span className="font-mono text-[9px] bg-purple-800 text-purple-200 px-1 rounded">GST</span>
-                  <span>GST Bill</span>
-                </button>
+              {/* Document Type: Retail Bill vs GST Bill (Alt+G) */}
+              <div className="pt-2">
+                <label className="text-[12px] font-semibold text-[#5b6166] block uppercase tracking-wider mb-1.5">
+                  Invoice Format (Alt+G)
+                </label>
+                <div className="grid grid-cols-2 gap-1.5 bg-[#eff1f3] p-1 rounded-xl border border-[#dee2e6]">
+                  <button
+                    type="button"
+                    onClick={() => updateActiveTab({ documentType: "RETAIL" })}
+                    className={`py-2 px-2 rounded-lg text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      (activeTab.documentType ?? "RETAIL") === "RETAIL"
+                        ? "bg-[#474747] text-white shadow-xs"
+                        : "text-[#5b6166] hover:bg-white"
+                    }`}
+                  >
+                    <span>Retail Bill</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateActiveTab({ documentType: "GST" })}
+                    className={`py-2 px-2 rounded-lg text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      activeTab.documentType === "GST"
+                        ? "bg-[#7928ca] text-white shadow-xs"
+                        : "text-[#5b6166] hover:bg-white"
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] bg-white/20 px-1.5 py-0.5 rounded">GST</span>
+                    <span>GST Bill</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* Derived Payment Status Indicator (determined automatically by payment mode) */}
-            <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs">
-              <span className="font-bold text-slate-600">Status (Auto):</span>
-              <span className="font-black text-slate-900">
+            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-[#dee2e6] text-[13px]">
+              <span className="font-semibold text-[#5b6166]">Status (Auto)</span>
+              <span className="font-bold text-[#474747]">
                 {activeTab.paymentMode === "CREDIT"
                   ? "Credit (Pending)"
                   : activeTab.paymentMode === "SPLIT"
@@ -4508,8 +4512,8 @@ export function PosClient({
             })()}
           </div>
 
-          {/* Sticky Bottom Action Bar: Always Above the Fold at 1366x768 */}
-          <div className="p-3 bg-white border-t border-slate-200 shadow-md shrink-0 flex flex-col gap-2">
+          {/* Sticky Bottom Action Bar */}
+          <div className="p-4 bg-white border-t border-[#dee2e6] shrink-0 flex flex-col gap-2.5">
             <button
               onClick={() => {
                 if (activeTab.cart.length > 0) {
@@ -4519,36 +4523,37 @@ export function PosClient({
                 }
               }}
               disabled={activeTab.cart.length === 0 || isFinalizing}
-              className="w-full h-11 rounded-xl font-black text-sm sm:text-base shadow-md hover:shadow-lg disabled:opacity-40 transition-all flex items-center justify-center gap-2 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white active:scale-[0.99]"
+              className="w-full h-12 rounded-xl font-bold text-[16px] shadow-sm disabled:opacity-40 transition-all flex items-center justify-center gap-2 cursor-pointer text-white active:scale-[0.99]"
+              style={{ background: "linear-gradient(310deg, #17ad37, #02c27a)" }}
             >
               {isFinalizing ? (
                 <span>Finalizing Invoice...</span>
               ) : (
                 <>
-                  <Printer className="w-4 h-4 text-amber-400" />
+                  <Printer className="w-5 h-5" />
                   <span>Finalize &amp; Print (F2)</span>
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </>
               )}
             </button>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={handleHoldCurrentBill}
                 disabled={activeTab.cart.length === 0}
-                className="h-8 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center gap-1 disabled:opacity-40 transition"
+                className="h-10 rounded-xl text-[13px] font-semibold bg-[#f8f9fa] hover:bg-[#eff1f3] text-[#474747] border border-[#dee2e6] flex items-center justify-center gap-1.5 disabled:opacity-40 transition"
                 title="Hold bill (F4)"
               >
-                <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
+                <PauseCircle className="w-4 h-4 text-[#ffc107]" />
                 <span>Hold (F4)</span>
               </button>
               <button
                 type="button"
                 onClick={handleCreateNewTab}
-                className="h-8 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center gap-1 transition"
+                className="h-10 rounded-xl text-[13px] font-semibold bg-[#f8f9fa] hover:bg-[#eff1f3] text-[#474747] border border-[#dee2e6] flex items-center justify-center gap-1.5 transition"
                 title="New bill (F3)"
               >
-                <Plus className="w-3.5 h-3.5 text-blue-600" />
+                <Plus className="w-4 h-4 text-[#0d6efd]" />
                 <span>New (F3)</span>
               </button>
             </div>
@@ -4559,7 +4564,7 @@ export function PosClient({
       {/* 4. Bottom Key Legend Bar */}
       <footer
         data-testid="pos-key-legend"
-        className="bg-[#790E11] text-white px-3 py-2 flex items-center justify-between text-xs font-mono font-bold shrink-0 border-t-2 border-[#FDAF18]"
+        className="bg-[#161c21] text-white px-4 py-2.5 flex items-center justify-between text-[13px] font-mono font-semibold shrink-0 border-t border-[#dee2e6]"
       >
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-wrap">
           <button
