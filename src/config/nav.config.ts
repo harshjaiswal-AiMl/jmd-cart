@@ -283,6 +283,15 @@ export const NAV_ITEMS: NavItem[] = [
     roles: [...GODOWN_AND_ADMIN, UserRole.SHOP],
   },
   {
+    id: "inv-van-templates",
+    group: "Inventory",
+    label: "Van Load Templates",
+    icon: "Truck",
+    href: "/godown/van-issues/templates",
+    roles: [...GODOWN_AND_ADMIN],
+    requiredPermission: Permission.VAN_ISSUE_LOAD,
+  },
+  {
     id: "inv-movements",
     group: "Inventory",
     label: "Stock Movements",
