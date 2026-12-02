@@ -1,17 +1,17 @@
 "use server";
 
-import { auth } from "@/auth";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { wishlistService } from "@/modules/wishlist/wishlist.service";
 import { revalidatePath } from "next/cache";
 
 export async function toggleWishlistAction(productId: string) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { success: false, error: "Please sign in to add items to your wishlist.", inWishlist: false, count: 0 };
   }
 
   try {
-    const res = await wishlistService.toggleWishlist(session.user.id, productId);
+    const res = await wishlistService.toggleWishlist(user.id, productId);
     revalidatePath("/store");
     revalidatePath("/store/wishlist");
     revalidatePath("/store/account");
@@ -23,13 +23,13 @@ export async function toggleWishlistAction(productId: string) {
 }
 
 export async function removeFromWishlistAction(productId: string) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { success: false, error: "Unauthorized", count: 0 };
   }
 
   try {
-    const count = await wishlistService.removeFromWishlist(session.user.id, productId);
+    const count = await wishlistService.removeFromWishlist(user.id, productId);
     revalidatePath("/store/wishlist");
     revalidatePath("/store/account");
     return { success: true, count };
@@ -39,13 +39,13 @@ export async function removeFromWishlistAction(productId: string) {
 }
 
 export async function moveToCartAction(productId: string, qty: number = 1) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { success: false, error: "Please sign in to move item to cart." };
   }
 
   try {
-    const res = await wishlistService.moveToCart(session.user.id, productId, qty);
+    const res = await wishlistService.moveToCart(user.id, productId, qty);
     revalidatePath("/store/cart");
     revalidatePath("/store/wishlist");
     revalidatePath("/store/account");
@@ -56,14 +56,14 @@ export async function moveToCartAction(productId: string, qty: number = 1) {
 }
 
 export async function getWishlistSummaryAction() {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { count: 0, productIds: [] };
   }
 
   const [count, productIds] = await Promise.all([
-    wishlistService.getWishlistCount(session.user.id),
-    wishlistService.getWishlistProductIds(session.user.id),
+    wishlistService.getWishlistCount(user.id),
+    wishlistService.getWishlistProductIds(user.id),
   ]);
 
   return { count, productIds };

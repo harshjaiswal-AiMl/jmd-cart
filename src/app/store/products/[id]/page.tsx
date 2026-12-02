@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
@@ -68,11 +68,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function ProductDetailPage({ params }: PageProps) {
-  const session = await auth();
+  const sessionUser = await getCustomerSessionFromRequest();
 
-  const user = session?.user?.id
+  const user = sessionUser?.id
     ? await prisma.user.findUnique({
-        where: { id: session.user.id },
+        where: { id: sessionUser.id },
         include: { party: true },
       })
     : null;
@@ -86,8 +86,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
     storeService.getProductDetail(params.id, buyerOptions),
     storeService.getRelatedProducts(params.id, null, 4, buyerOptions),
     storeService.getFilterOptions(),
-    session?.user?.id
-      ? cartService.getCartSummary(session.user.id)
+    user?.id
+      ? cartService.getCartSummary(user.id)
       : Promise.resolve({
           id: "",
           userId: "",
@@ -102,11 +102,11 @@ export default async function ProductDetailPage({ params }: PageProps) {
           totalPaise: 0,
           lines: [],
         }),
-    session?.user?.id
-      ? wishlistService.getWishlistProductIds(session.user.id)
+    user?.id
+      ? wishlistService.getWishlistProductIds(user.id)
       : Promise.resolve([]),
-    session?.user?.id
-      ? wishlistService.getWishlistCount(session.user.id)
+    user?.id
+      ? wishlistService.getWishlistCount(user.id)
       : Promise.resolve(0),
   ]);
 
