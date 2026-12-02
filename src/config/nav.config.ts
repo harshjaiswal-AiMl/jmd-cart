@@ -266,6 +266,15 @@ export const NAV_ITEMS: NavItem[] = [
     badgeKey: "autoConverted",
   },
   {
+    id: "inv-stock-audit",
+    group: "Inventory",
+    label: "Physical Stock Audit",
+    icon: "ClipboardCheck",
+    href: "/godown/stock/audit",
+    roles: [...GODOWN_AND_ADMIN],
+    requiredPermission: Permission.STOCK_AUDIT,
+  },
+  {
     id: "inv-movements",
     group: "Inventory",
     label: "Stock Movements",
