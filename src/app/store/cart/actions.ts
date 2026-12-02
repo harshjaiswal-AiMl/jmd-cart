@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/auth";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { cartService } from "@/modules/cart/cart.service";
 import { revalidatePath } from "next/cache";
 
@@ -10,13 +10,13 @@ export interface CartActionResult {
 }
 
 export async function addToCartAction(productId: string, qty: number = 1): Promise<CartActionResult> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { error: "Please log in to add items to your cart" };
   }
 
   try {
-    await cartService.addToCart(session.user.id, productId, qty);
+    await cartService.addToCart(user.id, productId, qty);
     revalidatePath("/store");
     revalidatePath("/store/cart");
     return { success: true };
@@ -27,13 +27,13 @@ export async function addToCartAction(productId: string, qty: number = 1): Promi
 }
 
 export async function updateCartQtyAction(productId: string, qty: number): Promise<CartActionResult> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { error: "Please log in to update your cart" };
   }
 
   try {
-    await cartService.updateQuantity(session.user.id, productId, qty);
+    await cartService.updateQuantity(user.id, productId, qty);
     revalidatePath("/store");
     revalidatePath("/store/cart");
     return { success: true };
@@ -44,13 +44,13 @@ export async function updateCartQtyAction(productId: string, qty: number): Promi
 }
 
 export async function removeFromCartAction(productId: string): Promise<CartActionResult> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { error: "Please log in to modify your cart" };
   }
 
   try {
-    await cartService.removeFromCart(session.user.id, productId);
+    await cartService.removeFromCart(user.id, productId);
     revalidatePath("/store");
     revalidatePath("/store/cart");
     return { success: true };
@@ -61,13 +61,13 @@ export async function removeFromCartAction(productId: string): Promise<CartActio
 }
 
 export async function clearCartAction(): Promise<CartActionResult> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) {
     return { error: "Please log in to clear your cart" };
   }
 
   try {
-    await cartService.clearCart(session.user.id);
+    await cartService.clearCart(user.id);
     revalidatePath("/store");
     revalidatePath("/store/cart");
     return { success: true };
