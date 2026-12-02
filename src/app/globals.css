@@ -62,6 +62,13 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+}
+
 /* Management App Theme Scope (Direction A: Executive Slate Precision) */
 [data-app="management"] {
   --mgmt-bg: #f8fafc;
