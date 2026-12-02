@@ -34,7 +34,7 @@ describe("Incentive Manual Adjustments (B3)", () => {
   it("creates standalone bonus and negative deduction even with 0 invoices in DB", async () => {
     // Clear invoices in test DB to prove 0-invoice safety
     await prisma.incentiveEntry.deleteMany({});
-    await prisma.invoice.deleteMany({});
+    await prisma.$executeRawUnsafe('TRUNCATE TABLE "invoices" CASCADE');
     const invoiceCount = await prisma.invoice.count();
     expect(invoiceCount).toBe(0);
 

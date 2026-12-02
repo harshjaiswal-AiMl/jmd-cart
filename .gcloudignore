@@ -22,4 +22,7 @@ temp_xlsx/
 apps/
 .gradle/
 local.properties
+evidence/
+whatsapp-screencast-demo.mp4
+*.apk
 
