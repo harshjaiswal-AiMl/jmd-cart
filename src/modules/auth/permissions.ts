@@ -304,6 +304,15 @@ export function canAccessRoute(role: UserRole, pathname: string): boolean {
     return canAccessRoute(role, "/godown");
   }
 
+  // Shop requests API accessible to shop, godown, and admin
+  if (pathname.startsWith("/api/shop-requests")) {
+    return (
+      role === UserRole.SHOP ||
+      role === UserRole.GODOWN ||
+      role === UserRole.WAREHOUSE_MANAGER
+    );
+  }
+
   // GODOWN cannot access /admin/catalog/import or /admin/catalog/price-lists
   if (
     role === UserRole.GODOWN &&

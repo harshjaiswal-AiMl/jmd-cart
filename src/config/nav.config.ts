@@ -275,6 +275,14 @@ export const NAV_ITEMS: NavItem[] = [
     requiredPermission: Permission.STOCK_AUDIT,
   },
   {
+    id: "inv-shop-requests",
+    group: "Inventory",
+    label: "Shop Stock Requests",
+    icon: "ArrowRightLeft",
+    href: "/shop/requests",
+    roles: [...GODOWN_AND_ADMIN, UserRole.SHOP],
+  },
+  {
     id: "inv-movements",
     group: "Inventory",
     label: "Stock Movements",
