@@ -487,7 +487,7 @@ export function ManagementShell({
         </div>
 
         {/* Navigation Groups - with min-h-0 so flexbox allows scrolling to very bottom */}
-        <div className="flex-1 min-h-0 overflow-y-auto py-4 px-3 space-y-4 overscroll-contain">
+        <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll py-4 px-3 space-y-4 overscroll-contain">
           {navGroups.map((group) => {
             const isGroupCollapsed = Boolean(collapsedGroups[group.name]);
             const GroupIcon = ICON_MAP[group.icon] || Boxes;

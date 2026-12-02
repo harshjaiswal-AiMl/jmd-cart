@@ -15,6 +15,7 @@ import {
   DayBookReport,
 } from "@/modules/reports/reports.types";
 import { exportTallyVouchersAction } from "./tally-actions";
+import { AccountsOverviewGraphs } from "./accounts-graphs";
 import { formatISTDate, formatISTDateTime } from "@/lib/date";
 import {
   Download,
@@ -27,6 +28,7 @@ import {
   ShieldAlert,
   FileSpreadsheet,
   BookOpen,
+  BarChart3,
 } from "lucide-react";
 
 interface ReportsClientProps {
@@ -58,6 +60,7 @@ export function ReportsClient({
   const [tab, setTab] = useState<"sales" | "cash" | "stock" | "lowstock" | "ageing" | "gst" | "daybook" | "tally">(
     initialTab
   );
+  const [showGraphs, setShowGraphs] = useState(true);
   const [filterDate, setFilterDate] = useState(selectedDate);
   const [stockSearch, setStockSearch] = useState("");
   const [stockCompanyFilter, setStockCompanyFilter] = useState("ALL");
@@ -190,42 +193,60 @@ export function ReportsClient({
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      {/* Top Banner — Maxton Executive Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-[#dee2e6] shadow-xs">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Business Reports & Analytics
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Real-time stock valuation, low stock alerts, daily sales receipts, day-end cash register, and receivables ageing.
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-extrabold text-[#1f2937] tracking-tight">
+              Accounts, GST & Financial Analytics
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-[#005bea] border border-blue-200">
+              Live Ledger
+            </span>
+          </div>
+          <p className="text-sm text-[#5b6166] mt-1">
+            Visual cashflow, receivables ageing, GSTR-1 tax slabs, stock valuation, and day-book registers.
           </p>
         </div>
 
-        {/* Global Date Filter for date-based reports */}
-        {(tab === "sales" || tab === "cash") && (
-          <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-300">
-            <span className="text-xs font-semibold text-slate-700 pl-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowGraphs((v) => !v)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+              showGraphs
+                ? "bg-[#eff1f3] text-[#1f2937] border-[#dee2e6]"
+                : "bg-white text-[#5b6166] border-[#dee2e6] hover:bg-[#eff1f3]"
+            }`}
+          >
+            <BarChart3 className="w-4 h-4 text-[#005bea]" />
+            <span>{showGraphs ? "Hide Overview Graphs" : "Show Overview Graphs"}</span>
+          </button>
+
+          {/* Global Date Filter */}
+          <div className="flex items-center gap-2 bg-[#eff1f3] p-1.5 rounded-xl border border-[#dee2e6]">
+            <span className="text-xs font-semibold text-[#474747] pl-2">
               Business Date:
             </span>
             <input
               type="date"
               value={filterDate}
               onChange={(e) => handleDateChange(e.target.value)}
-              className="text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="text-xs font-bold text-[#1f2937] bg-white border border-[#dee2e6] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#005bea]"
             />
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Tab Navigation */}
-      <div className="flex flex-wrap border-b border-slate-200 bg-white rounded-t-xl px-4 pt-2 gap-2 text-xs font-bold">
+      {/* Tab Navigation — Maxton Segmented Pill Bar */}
+      <div className="flex flex-wrap bg-white rounded-2xl border border-[#dee2e6] p-2 gap-1.5 text-xs sm:text-sm font-bold shadow-xs">
         <button
           type="button"
           onClick={() => handleTabSwitch("sales")}
-          className={`px-4 py-3 border-b-2 transition ${
+          className={`px-3.5 py-2 rounded-xl transition ${
             tab === "sales"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
           Daily Sales Summary
@@ -234,10 +255,10 @@ export function ReportsClient({
         <button
           type="button"
           onClick={() => handleTabSwitch("cash")}
-          className={`px-4 py-3 border-b-2 transition ${
+          className={`px-3.5 py-2 rounded-xl transition ${
             tab === "cash"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
           Day-End Cash Register
@@ -245,19 +266,19 @@ export function ReportsClient({
 
         <Link
           href="/admin/reports/item-statement"
-          className="px-4 py-3 border-b-2 border-transparent text-blue-700 hover:text-blue-900 transition flex items-center gap-1.5 font-black bg-blue-50/60 rounded-t-lg"
+          className="px-3.5 py-2 rounded-xl text-[#005bea] hover:bg-blue-50 transition flex items-center gap-1.5 font-bold bg-blue-50/60"
         >
-          <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-[#005bea] animate-pulse" />
           <span>Item Stock Statement</span>
         </Link>
 
         <button
           type="button"
           onClick={() => handleTabSwitch("stock")}
-          className={`px-4 py-3 border-b-2 transition ${
+          className={`px-3.5 py-2 rounded-xl transition ${
             tab === "stock"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
           Stock Inventory & Valuation
@@ -266,15 +287,21 @@ export function ReportsClient({
         <button
           type="button"
           onClick={() => handleTabSwitch("lowstock")}
-          className={`px-4 py-3 border-b-2 transition relative ${
+          className={`px-3.5 py-2 rounded-xl transition relative flex items-center gap-1.5 ${
             tab === "lowstock"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
-          Low Stock Alerts
+          <span>Low Stock Alerts</span>
           {lowStockData.totalLowStockCount > 0 && (
-            <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] bg-red-100 text-red-700 border border-red-300">
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                tab === "lowstock"
+                  ? "bg-white/20 text-white"
+                  : "bg-red-100 text-red-700 border border-red-200"
+              }`}
+            >
               {lowStockData.totalLowStockCount}
             </span>
           )}
@@ -283,15 +310,21 @@ export function ReportsClient({
         <button
           type="button"
           onClick={() => handleTabSwitch("ageing")}
-          className={`px-4 py-3 border-b-2 transition relative ${
+          className={`px-3.5 py-2 rounded-xl transition relative flex items-center gap-1.5 ${
             tab === "ageing"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
-          Receivables & Ageing
+          <span>Receivables & Ageing</span>
           {ageingData.summary.overdueCount > 0 && (
-            <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-800 border border-amber-300">
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                tab === "ageing"
+                  ? "bg-white/20 text-white"
+                  : "bg-amber-100 text-amber-800 border border-amber-200"
+              }`}
+            >
               {ageingData.summary.overdueCount} Overdue
             </span>
           )}
@@ -300,10 +333,10 @@ export function ReportsClient({
         <button
           type="button"
           onClick={() => handleTabSwitch("gst")}
-          className={`px-4 py-3 border-b-2 transition relative flex items-center gap-1.5 ${
+          className={`px-3.5 py-2 rounded-xl transition relative flex items-center gap-1.5 ${
             tab === "gst"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
           <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -313,10 +346,10 @@ export function ReportsClient({
         <button
           type="button"
           onClick={() => handleTabSwitch("daybook")}
-          className={`px-4 py-3 border-b-2 transition relative flex items-center gap-1.5 ${
+          className={`px-3.5 py-2 rounded-xl transition relative flex items-center gap-1.5 ${
             tab === "daybook"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
           <BookOpen className="w-3.5 h-3.5" />
@@ -326,16 +359,30 @@ export function ReportsClient({
         <button
           type="button"
           onClick={() => handleTabSwitch("tally")}
-          className={`px-4 py-3 border-b-2 transition relative flex items-center gap-1.5 ${
+          className={`px-3.5 py-2 rounded-xl transition relative flex items-center gap-1.5 ${
             tab === "tally"
-              ? "border-emerald-600 text-emerald-700"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "bg-[#005bea] text-white shadow-xs"
+              : "text-[#5b6166] hover:bg-[#eff1f3] hover:text-[#1f2937]"
           }`}
         >
           <Download className="w-3.5 h-3.5" />
           <span>Tally Export</span>
         </button>
       </div>
+
+      {/* Graph-Based Financial & Accounts Overview (Maxton Style) */}
+      {showGraphs && (
+        <AccountsOverviewGraphs
+          salesData={salesData}
+          cashData={cashData}
+          stockData={stockData}
+          lowStockData={lowStockData}
+          ageingData={ageingData}
+          gstr1Data={gstr1Data}
+          dayBookData={dayBookData}
+          onSelectTab={handleTabSwitch}
+        />
+      )}
 
       {/* TAB 1: DAILY SALES SUMMARY */}
       {tab === "sales" && (
