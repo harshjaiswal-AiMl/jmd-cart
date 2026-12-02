@@ -75,7 +75,15 @@ export const cancelInvoiceInputSchema = z.object({
 
 export type CancelInvoiceInput = z.infer<typeof cancelInvoiceInputSchema>;
 
-export interface InvoiceWithDetails extends Invoice {
+export interface InvoiceWithDetails
+  extends Omit<
+    Invoice,
+    "einvoiceStatus" | "einvoiceAckNo" | "einvoiceAckDate" | "einvoiceError"
+  > {
+  einvoiceStatus?: string | null;
+  einvoiceAckNo?: string | null;
+  einvoiceAckDate?: Date | null;
+  einvoiceError?: string | null;
   location: Location;
   party: Party | null;
   creator: Pick<User, "id" | "name" | "role"> | null;

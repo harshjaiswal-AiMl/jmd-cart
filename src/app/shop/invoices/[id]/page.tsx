@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { billingService } from "@/modules/billing/billing.service";
 import { hasPermission, Permission } from "@/modules/auth/permissions";
 import { UserRole } from "@prisma/client";
@@ -15,9 +16,23 @@ export default async function InvoiceDetailPage({
   params,
 }: InvoiceDetailPageProps) {
   const { id } = await params;
-  const [session, invoice] = await Promise.all([
+  const [session, invoice, einvoiceAttempts] = await Promise.all([
     auth(),
     billingService.getInvoiceById(id),
+    prisma.eInvoiceAttempt.findMany({
+      where: { invoiceId: id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: {
+        id: true,
+        action: true,
+        provider: true,
+        status: true,
+        httpStatus: true,
+        errorMessage: true,
+        createdAt: true,
+      },
+    }),
   ]);
 
   if (!invoice) {
@@ -29,7 +44,11 @@ export default async function InvoiceDetailPage({
 
   return (
     <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6">
-      <InvoiceDetailClient invoice={invoice} canCancel={canCancel} />
+      <InvoiceDetailClient
+        invoice={invoice}
+        canCancel={canCancel}
+        einvoiceAttempts={einvoiceAttempts}
+      />
     </div>
   );
 }

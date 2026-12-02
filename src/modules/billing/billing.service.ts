@@ -32,7 +32,7 @@ import {
 } from "./billing.types";
 import { billingRepository, BillingRepository } from "./billing.repository";
 import { partyRepository } from "@/modules/party/party.repository";
-import { getEInvoiceProvider } from "@/lib/e-invoice";
+import { eInvoiceService } from "@/modules/billing/einvoice.service";
 import { settingsService } from "@/modules/settings/settings.service";
 import { normalizeIndianMobile } from "@/lib/phone";
 
@@ -656,23 +656,12 @@ export class BillingService {
       throw new Error(`Failed to retrieve finalized invoice ${finalizedInvoiceId}`);
     }
 
-    // 7. E-Invoice Adapter Hook (No-op until GSP credentials per PRD 5.10 & 11)
+    // 7. E-Invoice IRP Integration (records EINVOICE_NOT_CONFIGURED if GSP creds missing)
     try {
-      const eInvoiceProvider = getEInvoiceProvider();
-      if (eInvoiceProvider.isEligible(fullInvoice)) {
-        const businessDetails = await settingsService.getBusinessDetails();
-        const irnResult = await eInvoiceProvider.generateIrn(fullInvoice, businessDetails);
-        if (irnResult.success && irnResult.irn) {
-          await prisma.invoice.update({
-            where: { id: finalizedInvoiceId },
-            data: {
-              irn: irnResult.irn,
-              qr: irnResult.qrCode ?? null,
-            },
-          });
-          fullInvoice.irn = irnResult.irn;
-          fullInvoice.qr = irnResult.qrCode ?? null;
-        }
+      const irnResult = await eInvoiceService.generateForInvoice(finalizedInvoiceId);
+      if (irnResult.success && irnResult.irn) {
+        fullInvoice.irn = irnResult.irn;
+        fullInvoice.qr = irnResult.qrCode ?? null;
       }
     } catch (eInvoiceErr) {
       // Non-blocking: log error and allow invoice finalization to succeed
@@ -820,8 +809,7 @@ export class BillingService {
     // Hook: E-Invoice cancellation via provider if IRN exists
     if (existing.irn) {
       try {
-        const eInvoiceProvider = getEInvoiceProvider();
-        await eInvoiceProvider.cancelIrn(existing.irn, validated.reason);
+        await eInvoiceService.cancelForInvoice(existing.id, validated.reason);
       } catch (cancelErr) {
         console.error(
           `[E-Invoice] Non-blocking adapter warning cancelling IRN ${existing.irn}:`,
