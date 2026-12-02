@@ -140,7 +140,10 @@ export default function StoreSignupPage() {
               autoComplete="name"
               placeholder="e.g. Rahul Kumar"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errors.name) setErrors((p) => ({ ...p, name: undefined }));
+              }}
               className="w-full min-h-[48px] px-4 text-[15px] font-medium outline-none"
               style={{
                 backgroundColor: jmdColors.surfaceGrey,
@@ -178,7 +181,10 @@ export default function StoreSignupPage() {
                 autoComplete="tel-national"
                 placeholder="9876543210"
                 value={mobile}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                onChange={(e) => {
+                  setMobile(e.target.value.replace(/\D/g, "").slice(0, 10));
+                  if (errors.mobile) setErrors((p) => ({ ...p, mobile: undefined }));
+                }}
                 className="w-full bg-transparent text-[15px] font-medium outline-none"
               />
             </div>
@@ -199,7 +205,10 @@ export default function StoreSignupPage() {
               autoComplete="email"
               placeholder="you@example.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
+              }}
               className="w-full min-h-[48px] px-4 text-[15px] font-medium outline-none"
               style={{
                 backgroundColor: jmdColors.surfaceGrey,

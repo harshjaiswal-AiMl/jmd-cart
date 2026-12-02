@@ -34,13 +34,16 @@ export default function StoreOnboardingPage() {
       </div>
 
       {/* Centre hero grocery bag */}
-      <div className="flex-1 flex flex-col items-center justify-center py-6">
-        <div className="w-full max-w-[300px] aspect-square flex items-center justify-center">
+      <div className="flex-1 flex flex-col items-center justify-center py-4">
+        <div className="w-[290px] h-[290px] flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/onboarding-bag.png"
             alt="Fresh groceries paper bag"
-            className="w-full h-full object-contain"
+            width={290}
+            height={290}
+            loading="eager"
+            className="w-[290px] h-[290px] object-contain"
           />
         </div>
       </div>
