@@ -1,4 +1,149 @@
+import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
+
+interface FcmServiceAccount {
+  project_id: string;
+  client_email: string;
+  private_key: string;
+}
+
+let startupWarnLogged = false;
+let cachedOAuthToken: { token: string; expiresAt: number } | null = null;
+
+export function getFcmServiceAccount(): FcmServiceAccount | null {
+  const rawJson = process.env.FCM_SERVICE_ACCOUNT_JSON?.trim();
+  if (rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson) as Partial<FcmServiceAccount>;
+      if (parsed.project_id && parsed.client_email && parsed.private_key) {
+        return {
+          project_id: parsed.project_id,
+          client_email: parsed.client_email,
+          private_key: parsed.private_key.replace(/\\n/g, "\n"),
+        };
+      }
+    } catch {
+      // fall through to individual env vars
+    }
+  }
+
+  const projectId = process.env.FCM_PROJECT_ID?.trim();
+  const clientEmail = process.env.FCM_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.FCM_PRIVATE_KEY?.trim()?.replace(/\\n/g, "\n");
+  if (projectId && clientEmail && privateKey) {
+    return {
+      project_id: projectId,
+      client_email: clientEmail,
+      private_key: privateKey,
+    };
+  }
+
+  if (!startupWarnLogged) {
+    startupWarnLogged = true;
+    console.warn(
+      "[MobilePush] WARN: FCM HTTP v1 service account is not configured. Push notifications will be recorded as skipped_no_credentials."
+    );
+  }
+  return null;
+}
+
+async function getFcmAccessToken(sa: FcmServiceAccount): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedOAuthToken && now < cachedOAuthToken.expiresAt - 60) {
+    return cachedOAuthToken.token;
+  }
+
+  const header = Buffer.from(
+    JSON.stringify({ alg: "RS256", typ: "JWT" })
+  ).toString("base64url");
+  const claim = Buffer.from(
+    JSON.stringify({
+      iss: sa.client_email,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      exp: now + 3600,
+      iat: now,
+    })
+  ).toString("base64url");
+
+  const sign = crypto.createSign("RSA-SHA256");
+  sign.update(`${header}.${claim}`);
+  const signature = sign.sign(sa.private_key, "base64url");
+  const assertion = `${header}.${claim}.${signature}`;
+
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+
+  const body = (await res.json().catch(() => ({}))) as {
+    access_token?: string;
+    expires_in?: number;
+    error_description?: string;
+    error?: string;
+  };
+  if (!res.ok || !body.access_token) {
+    throw new Error(
+      body.error_description || body.error || `OAuth2 token error (${res.status})`
+    );
+  }
+
+  cachedOAuthToken = {
+    token: body.access_token,
+    expiresAt: now + (body.expires_in || 3600),
+  };
+  return cachedOAuthToken.token;
+}
+
+async function dispatchFcmV1(params: {
+  sa: FcmServiceAccount;
+  token: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+  validateOnly?: boolean;
+}): Promise<{ ok: boolean; messageId?: string; errorText?: string }> {
+  const accessToken = await getFcmAccessToken(params.sa);
+  const url = `https://fcm.googleapis.com/v1/projects/${params.sa.project_id}/messages:send`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      validate_only: Boolean(params.validateOnly),
+      message: {
+        token: params.token,
+        notification: {
+          title: params.title,
+          body: params.body,
+        },
+        data: params.data || {},
+      },
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+
+  const json = (await res.json().catch(() => ({}))) as {
+    name?: string;
+    error?: { message?: string; status?: string };
+  };
+
+  if (res.ok && json.name) {
+    return { ok: true, messageId: json.name };
+  }
+
+  return {
+    ok: false,
+    errorText: json.error?.message || `FCM v1 HTTP ${res.status}`,
+  };
+}
 
 export interface DeviceRegistrationInput {
   deviceId: string;
@@ -140,61 +285,211 @@ export class MobileDeviceService {
     });
 
     if (activeDevices.length === 0) {
-      return { deliveredCount: 0, skipped: true };
+      return { deliveredCount: 0, failedCount: 0, skipped: true, status: "no_devices" };
     }
 
-    // Official FCM messaging dispatcher (or fallback)
-    const serverKey = process.env.FCM_SERVER_KEY || process.env.FIREBASE_SERVER_KEY;
+    const sa = getFcmServiceAccount();
     let deliveredCount = 0;
+    let failedCount = 0;
 
-    for (const dev of activeDevices) {
-      if (serverKey) {
-        try {
-          const res = await fetch("https://fcm.googleapis.com/fcm/send", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `key=${serverKey}`,
-            },
-            body: JSON.stringify({
-              to: dev.fcmToken,
-              notification: {
-                title,
-                body,
-                sound: "default",
-                channel_id: type === "orderUpdates" ? "order_updates" : "general_notifications",
-              },
-              data: {
-                ...data,
-                type,
-                click_action: "FLUTTER_NOTIFICATION_CLICK",
-              },
-              priority: type === "orderUpdates" ? "high" : "normal",
-            }),
-          });
+    if (!sa) {
+      for (const dev of activeDevices) {
+        await prisma.pushNotificationLog.create({
+          data: {
+            userId: dev.userId,
+            deviceId: dev.deviceId,
+            title,
+            body,
+            type,
+            status: "skipped_no_credentials",
+            errorText: "FCM HTTP v1 service account credentials not configured.",
+          },
+        });
+        failedCount++;
+      }
+      return {
+        deliveredCount: 0,
+        failedCount,
+        skipped: false,
+        skippedNoCredentials: true,
+        status: "skipped_no_credentials",
+      };
+    }
 
-          if (res.ok) {
-            deliveredCount++;
-          } else {
-            const errBody = await res.text();
-            if (errBody.includes("NotRegistered") || errBody.includes("InvalidRegistration")) {
-              // Token invalid, clean up automatically
-              await prisma.customerDevice.update({
-                where: { id: dev.id },
-                data: { fcmToken: null },
-              });
-            }
-          }
-        } catch (err) {
-          console.error(`[MobilePush] Failed sending push to ${dev.deviceId}:`, err);
-        }
-      } else {
-        // Safe mock / logging mode when no FCM server key is set
-        console.log(`[MobilePush-Mock] To: ${dev.deviceId} (${dev.fcmToken?.slice(0, 10)}...): "${title}" - "${body}"`);
-        deliveredCount++;
+    const stringData: Record<string, string> = { type };
+    if (data) {
+      for (const [k, v] of Object.entries(data)) {
+        stringData[k] = String(v);
       }
     }
 
-    return { deliveredCount, skipped: false };
+    for (const dev of activeDevices) {
+      try {
+        const result = await dispatchFcmV1({
+          sa,
+          token: dev.fcmToken!,
+          title,
+          body,
+          data: stringData,
+        });
+
+        if (result.ok) {
+          deliveredCount++;
+          await prisma.pushNotificationLog.create({
+            data: {
+              userId: dev.userId,
+              deviceId: dev.deviceId,
+              title,
+              body,
+              type,
+              status: "sent",
+              fcmMessageId: result.messageId || null,
+            },
+          });
+        } else {
+          failedCount++;
+          await prisma.pushNotificationLog.create({
+            data: {
+              userId: dev.userId,
+              deviceId: dev.deviceId,
+              title,
+              body,
+              type,
+              status: "failed",
+              errorText: result.errorText || "FCM v1 send failed",
+            },
+          });
+          if (
+            result.errorText?.includes("UNREGISTERED") ||
+            result.errorText?.includes("Requested entity was not found")
+          ) {
+            await prisma.customerDevice.update({
+              where: { id: dev.id },
+              data: { fcmToken: null },
+            });
+          }
+        }
+      } catch (err) {
+        failedCount++;
+        const errMsg = err instanceof Error ? err.message : "FCM transport error";
+        await prisma.pushNotificationLog.create({
+          data: {
+            userId: dev.userId,
+            deviceId: dev.deviceId,
+            title,
+            body,
+            type,
+            status: "failed",
+            errorText: errMsg,
+          },
+        });
+      }
+    }
+
+    return {
+      deliveredCount,
+      failedCount,
+      skipped: false,
+      status: deliveredCount > 0 ? "sent" : "failed",
+    };
+  }
+
+  async sendTestNotification(params: {
+    title: string;
+    body: string;
+    fcmToken?: string;
+    validateOnly?: boolean;
+    actorUserId?: string;
+  }) {
+    const sa = getFcmServiceAccount();
+    if (!sa) {
+      const log = await prisma.pushNotificationLog.create({
+        data: {
+          userId: params.actorUserId ?? null,
+          title: params.title,
+          body: params.body,
+          type: "adminTest",
+          status: "skipped_no_credentials",
+          validateOnly: Boolean(params.validateOnly),
+          errorText:
+            "FCM HTTP v1 service account not configured (set FCM_SERVICE_ACCOUNT_JSON or FCM_PROJECT_ID + FCM_CLIENT_EMAIL + FCM_PRIVATE_KEY).",
+        },
+      });
+      return {
+        status: "skipped_no_credentials" as const,
+        errorText: log.errorText,
+        log,
+      };
+    }
+
+    const token =
+      params.fcmToken?.trim() ||
+      (
+        await prisma.customerDevice.findFirst({
+          where: { fcmToken: { not: null } },
+          select: { fcmToken: true },
+        })
+      )?.fcmToken;
+
+    if (!token) {
+      const log = await prisma.pushNotificationLog.create({
+        data: {
+          userId: params.actorUserId ?? null,
+          title: params.title,
+          body: params.body,
+          type: "adminTest",
+          status: "failed",
+          validateOnly: Boolean(params.validateOnly),
+          errorText: "No device FCM token provided or registered in database.",
+        },
+      });
+      return { status: "failed" as const, errorText: log.errorText, log };
+    }
+
+    try {
+      const result = await dispatchFcmV1({
+        sa,
+        token,
+        title: params.title,
+        body: params.body,
+        data: { type: "adminTest" },
+        validateOnly: Boolean(params.validateOnly),
+      });
+
+      const log = await prisma.pushNotificationLog.create({
+        data: {
+          userId: params.actorUserId ?? null,
+          title: params.title,
+          body: params.body,
+          type: "adminTest",
+          status: result.ok ? "sent" : "failed",
+          fcmMessageId: result.messageId ?? null,
+          errorText: result.errorText ?? null,
+          validateOnly: Boolean(params.validateOnly),
+        },
+      });
+      return {
+        status: (result.ok ? "sent" : "failed") as "sent" | "failed",
+        messageId: result.messageId,
+        errorText: result.errorText,
+        log,
+      };
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "FCM request error";
+      const log = await prisma.pushNotificationLog.create({
+        data: {
+          userId: params.actorUserId ?? null,
+          title: params.title,
+          body: params.body,
+          type: "adminTest",
+          status: "failed",
+          errorText: errMsg,
+          validateOnly: Boolean(params.validateOnly),
+        },
+      });
+      return { status: "failed" as const, errorText: errMsg, log };
+    }
   }
 }
+
+export const mobileDeviceService = new MobileDeviceService();

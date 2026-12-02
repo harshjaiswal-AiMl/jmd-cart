@@ -1682,3 +1682,21 @@ model ProductNotificationRequest {
   @@index([phone])
   @@map("product_notification_requests")
 }
+
+model PushNotificationLog {
+  id           String   @id @default(cuid())
+  userId       String?  @map("user_id")
+  deviceId     String?  @map("device_id")
+  title        String
+  body         String
+  type         String
+  status       String
+  errorText    String?  @map("error_text")
+  fcmMessageId String?  @map("fcm_message_id")
+  validateOnly Boolean  @default(false) @map("validate_only")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@map("push_notification_logs")
+}

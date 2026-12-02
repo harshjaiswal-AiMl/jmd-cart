@@ -162,7 +162,11 @@ export function MessagingSettingsForm() {
           </p>
 
           <div className="text-[11px] text-slate-500 font-mono">
-            {healthData?.metaWa?.details || healthData?.whatsApp?.details?.status || "Ready for automated background dispatch."}
+            {typeof healthData?.metaWa?.details === "string"
+              ? healthData.metaWa.details
+              : typeof healthData?.metaWa?.details === "object" && healthData?.metaWa?.details !== null && "message" in healthData.metaWa.details
+              ? String((healthData.metaWa.details as { message: unknown }).message)
+              : healthData?.whatsApp?.details?.status || "Ready for automated background dispatch."}
           </div>
         </div>
 
@@ -188,7 +192,11 @@ export function MessagingSettingsForm() {
           </p>
 
           <div className="text-[11px] text-slate-500 font-mono">
-            {healthData?.fast2sms?.details || "Requires Fast2SMS API Key from fast2sms.com."}
+            {typeof healthData?.fast2sms?.details === "string"
+              ? healthData.fast2sms.details
+              : typeof healthData?.fast2sms?.details === "object" && healthData?.fast2sms?.details !== null && "message" in healthData.fast2sms.details
+              ? String((healthData.fast2sms.details as { message: unknown }).message)
+              : "Requires Fast2SMS API Key from fast2sms.com."}
           </div>
         </div>
 
@@ -214,7 +222,11 @@ export function MessagingSettingsForm() {
           </p>
 
           <div className="text-[11px] text-slate-500 font-mono">
-            {healthData?.twilio?.details || "Twilio Account SID & Auth Token required."}
+            {typeof healthData?.twilio?.details === "string"
+              ? healthData.twilio.details
+              : typeof healthData?.twilio?.details === "object" && healthData?.twilio?.details !== null && "message" in healthData.twilio.details
+              ? String((healthData.twilio.details as { message: unknown }).message)
+              : "Twilio Account SID & Auth Token required."}
           </div>
         </div>
       </div>
