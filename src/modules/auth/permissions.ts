@@ -294,6 +294,11 @@ export function canAccessRoute(role: UserRole, pathname: string): boolean {
     return canAccessRoute(role, "/shop/invoices");
   }
 
+  // Delivery API endpoints mirror /delivery route access
+  if (pathname.startsWith("/api/delivery")) {
+    return canAccessRoute(role, "/delivery");
+  }
+
   // GODOWN cannot access /admin/catalog/import or /admin/catalog/price-lists
   if (
     role === UserRole.GODOWN &&

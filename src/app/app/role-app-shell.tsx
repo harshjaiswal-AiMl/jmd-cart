@@ -291,11 +291,23 @@ export function RoleAppShell({ user, children }: RoleAppShellProps) {
 
           {currentAppKey === "delivery" && (
             <>
-              <Link href="/delivery" className="flex flex-col items-center py-1 px-2 text-[10px] font-bold text-[#12355B]">
+              <Link
+                href="/delivery"
+                className={`flex flex-col items-center py-1 px-2 text-[10px] ${
+                  pathname === "/delivery" ? "font-bold text-[#12355B]" : "font-medium hover:text-[#12355B]"
+                }`}
+              >
                 <Bike className="w-5 h-5 mb-0.5" />
                 <span>Deliveries</span>
               </Link>
-              <Link href="/delivery/zones" className="flex flex-col items-center py-1 px-2 text-[10px] font-medium hover:text-[#12355B]">
+              <Link
+                href="/delivery/zones"
+                className={`flex flex-col items-center py-1 px-2 text-[10px] ${
+                  pathname?.startsWith("/delivery/zones")
+                    ? "font-bold text-[#12355B]"
+                    : "font-medium hover:text-[#12355B]"
+                }`}
+              >
                 <Store className="w-5 h-5 mb-0.5" />
                 <span>Zones</span>
               </Link>
