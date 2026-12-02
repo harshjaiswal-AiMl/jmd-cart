@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/auth";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { orderService } from "@/modules/order/order.service";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -16,9 +16,9 @@ export async function checkoutCartAction(
   prevState: CheckoutActionResult | undefined,
   formData: FormData
 ): Promise<CheckoutActionResult> {
-  const session = await auth();
+  const user = await getCustomerSessionFromRequest();
 
-  if (!session?.user?.id) {
+  if (!user?.id) {
     return { error: "Please log in to complete your order." };
   }
 
@@ -42,7 +42,7 @@ export async function checkoutCartAction(
       return { error: "Please enter a valid 10-digit contact mobile number." };
     }
 
-    const order = await orderService.createOrderFromCart(session.user.id, {
+    const order = await orderService.createOrderFromCart(user.id, {
       deliveryZoneCode,
       deliveryAddress,
       contactPhone,

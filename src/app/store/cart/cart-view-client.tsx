@@ -1,452 +1,270 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
+import { jmdColors, jmdRadii, jmdTypography } from "@/design-system/tokens";
+import { PrimaryButton, QuantityStepper } from "@/components/design-system";
+import { ProductImage } from "@/components/common/ProductImage";
 import { CartSummary } from "@/modules/cart/cart.service";
 import { DeliveryZone } from "@/modules/delivery/delivery.types";
-import { updateCartQtyAction, removeFromCartAction, clearCartAction } from "./actions";
-import { StoreHeader } from "@/components/store/StoreHeader";
-import { StoreFooter } from "@/components/store/StoreFooter";
-import { ProductImage } from "@/components/common/ProductImage";
-import { formatPaise, paiseToRupees } from "@/lib/format-price";
+import {
+  updateCartQtyAction,
+  removeFromCartAction,
+  clearCartAction,
+} from "./actions";
 
 interface CartViewClientProps {
   cart: CartSummary;
-  deliveryZones?: DeliveryZone[];
+  deliveryZones: DeliveryZone[];
   categories?: Array<{ id: string; name: string }>;
-  userPhone?: string;
+  isLoggedIn?: boolean;
   userName?: string;
+  userPhone?: string;
+}
+
+function formatINR(paise: number): string {
+  const rupees = paise / 100;
+  return `₹${rupees.toFixed(paise % 100 === 0 ? 0 : 2)}`;
 }
 
 export function CartViewClient({
-  cart,
-  deliveryZones = [],
-  categories = [],
+  cart: initialCart,
+  isLoggedIn,
   userName = "",
 }: CartViewClientProps) {
+  const loggedIn = isLoggedIn ?? Boolean(userName);
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [cartLines, setCartLines] = useState(cart.lines);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [cart, setCart] = useState<CartSummary>(initialCart);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const selectedZone = deliveryZones[0] || {
-    code: "TOWN",
-    name: "Standard Delivery",
-    minOrderPaise: 50000,
-    freeDeliveryThresholdPaise: 200000,
-    deliveryChargePaise: 4000,
-    estimatedDeliveryHours: 4,
-    active: true,
-  };
+  const handleQtyChange = async (productId: string, nextQty: number) => {
+    setBusyId(productId);
+    setError(null);
+    const res =
+      nextQty <= 0
+        ? await removeFromCartAction(productId)
+        : await updateCartQtyAction(productId, nextQty);
 
-  const totalPaise = cartLines.reduce((sum, l) => sum + l.pricing.lineTotalPaise, 0);
-  const itemsCount = cartLines.length;
-  const totalPieces = cartLines.reduce((sum, l) => sum + l.qty, 0);
-  const isDeliveryFree = totalPaise >= selectedZone.freeDeliveryThresholdPaise;
-  const deliveryFeePaise = isDeliveryFree ? 0 : selectedZone.deliveryChargePaise;
-  const finalPayablePaise = totalPaise + deliveryFeePaise;
-  const progressPercent = Math.min(
-    100,
-    Math.round((totalPaise / selectedZone.freeDeliveryThresholdPaise) * 100)
-  );
-  const deficitPaise = Math.max(0, selectedZone.freeDeliveryThresholdPaise - totalPaise);
-  const totalSavingsPaise = Math.max(0, cart.subtotalPaise - totalPaise);
-
-  const handleQtyChange = (productId: string, newQty: number) => {
-    if (newQty < 1) return;
-    startTransition(async () => {
-      await updateCartQtyAction(productId, newQty);
-      setCartLines((prev) =>
-        prev.map((l) =>
-          l.productId === productId
-            ? {
-                ...l,
-                qty: newQty,
-                pricing: {
-                  ...l.pricing,
-                  qty: newQty,
-                  lineTotalPaise: l.pricing.unitPricePaise * newQty,
-                },
-              }
-            : l
-        )
-      );
-      router.refresh();
-    });
-  };
-
-  const handleRemove = (productId: string) => {
-    startTransition(async () => {
-      await removeFromCartAction(productId);
-      setCartLines((prev) => prev.filter((l) => l.productId !== productId));
-      setToastMessage("Item removed from cart");
-      setTimeout(() => setToastMessage(null), 2500);
-      router.refresh();
-    });
-  };
-
-  const handleClear = () => {
-    if (confirm("Are you sure you want to empty your shopping cart?")) {
-      startTransition(async () => {
-        await clearCartAction();
-        setCartLines([]);
-        router.refresh();
-      });
+    if (!res.success) {
+      setError(res.error || "Could not update item");
+      setBusyId(null);
+      return;
     }
+
+    // Optimistic local recalc + router refresh
+    setCart((prev) => {
+      const nextLines =
+        nextQty <= 0
+          ? prev.lines.filter((l) => l.productId !== productId)
+          : prev.lines.map((l) =>
+              l.productId === productId
+                ? {
+                    ...l,
+                    qty: nextQty,
+                    pricing: {
+                      ...l.pricing,
+                      lineTotalPaise: l.pricing.unitPricePaise * nextQty,
+                    },
+                  }
+                : l
+            );
+      const totalPaise = nextLines.reduce((acc, l) => acc + l.pricing.lineTotalPaise, 0);
+      const totalPieces = nextLines.reduce((acc, l) => acc + l.qty, 0);
+      return {
+        ...prev,
+        lines: nextLines,
+        itemsCount: nextLines.length,
+        totalPieces,
+        totalPaise,
+      };
+    });
+    setBusyId(null);
+    router.refresh();
+  };
+
+  const handleClear = async () => {
+    setBusyId("ALL");
+    const res = await clearCartAction();
+    if (res.success) {
+      setCart((p) => ({
+        ...p,
+        lines: [],
+        itemsCount: 0,
+        totalPieces: 0,
+        totalPaise: 0,
+      }));
+      router.refresh();
+    } else {
+      setError(res.error || "Failed to clear cart");
+    }
+    setBusyId(null);
   };
 
   return (
-    <div className="min-h-screen bg-surface font-body text-on-surface antialiased flex flex-col">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-24 right-4 z-50 bg-tertiary text-on-tertiary px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 animate-fade-in text-sm font-semibold border border-tertiary-fixed">
-          <span className="material-symbols-outlined text-[18px]">check_circle</span>
-          <span>{toastMessage}</span>
-        </div>
-      )}
+    <div
+      className="min-h-screen max-w-[430px] mx-auto flex flex-col justify-between pb-6"
+      style={{
+        backgroundColor: jmdColors.white,
+        color: jmdColors.textPrimary,
+        fontFamily: jmdTypography.fontFamily,
+      }}
+    >
+      <div>
+        <header className="px-4 pt-4 pb-3 flex items-center justify-between">
+          <Link
+            href="/store"
+            aria-label="Back to store"
+            className="w-11 h-11 flex items-center justify-center rounded-full"
+            style={{ backgroundColor: jmdColors.surfaceGrey }}
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+          <h1 className="text-[18px] font-bold">My Bag</h1>
+          {cart.lines.length > 0 ? (
+            <button
+              type="button"
+              aria-label="Clear bag"
+              onClick={handleClear}
+              disabled={busyId === "ALL"}
+              className="w-11 h-11 flex items-center justify-center rounded-full"
+              style={{ backgroundColor: jmdColors.surfaceGrey, color: jmdColors.dangerRed }}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          ) : (
+            <div className="w-11" />
+          )}
+        </header>
 
-      {/* Store Header */}
-      <StoreHeader
-        cartCount={itemsCount}
-        cartTotalRupees={paiseToRupees(totalPaise)}
-        userName={userName}
-        isLoggedIn={true}
-        categories={categories}
-      />
-
-      {/* Main Container - pt-48 on mobile (192px) guarantees zero overlap with 178px fixed mobile header */}
-      <main className="flex-1 w-full pt-32 md:pt-24 pb-28 md:pb-16 bg-surface">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-          {/* Cart Title & Quick Summary Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-container-high pb-4">
-            <div>
-              <h1 className="font-headline text-2xl lg:text-3xl text-on-surface font-black tracking-tight">
-                Shopping Cart
-              </h1>
-              <p className="text-xs text-on-surface-variant font-medium mt-0.5">
-                {itemsCount} {itemsCount === 1 ? "Product" : "Products"} • {totalPieces} Total Pieces
-              </p>
+        <main className="px-4 space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="p-3 text-[13px] font-semibold"
+              style={{
+                backgroundColor: jmdColors.dangerBg,
+                color: jmdColors.dangerRed,
+                borderRadius: jmdRadii.sm,
+              }}
+            >
+              {error}
             </div>
+          )}
 
-            {cartLines.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClear}
-                disabled={isPending}
-                className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 transition-colors cursor-pointer px-2.5 py-1 rounded-lg hover:bg-rose-50"
+          {cart.lines.length === 0 ? (
+            <div
+              className="mt-8 p-8 text-center space-y-4"
+              style={{
+                backgroundColor: jmdColors.surfaceGrey,
+                borderRadius: jmdRadii.xl,
+              }}
+            >
+              <div
+                className="w-14 h-14 mx-auto flex items-center justify-center rounded-2xl"
+                style={{ backgroundColor: jmdColors.white }}
               >
-                <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
-                Empty Cart
-              </button>
-            )}
-          </div>
-
-          {cartLines.length === 0 ? (
-            /* Empty Cart View */
-            <div className="bg-surface-container-lowest rounded-2xl border border-surface-container-high p-12 text-center space-y-4 max-w-md mx-auto shadow-xs my-8">
-              <div className="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center mx-auto text-primary/40">
-                <span className="material-symbols-outlined text-4xl">shopping_cart</span>
+                <ShoppingBag className="w-6 h-6" />
               </div>
-              <div>
-                <h2 className="text-lg font-bold text-on-surface font-headline">Your Cart is Empty</h2>
-                <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                  Looks like you haven&apos;t added any groceries or staples to your cart yet.
+              <div className="space-y-1">
+                <p className="text-[17px] font-extrabold">Your bag is empty</p>
+                <p className="text-[13px]" style={{ color: jmdColors.textSecondary }}>
+                  {loggedIn
+                    ? "Add fresh groceries and essentials to get started."
+                    : "Sign in with Email OTP or browse products to fill your bag."}
                 </p>
               </div>
-              <div className="pt-2">
-                <Link
-                  href="/store"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary hover:bg-primary-container text-on-primary font-bold text-xs rounded-xl transition-all shadow-xs"
-                >
-                  <span>Start Shopping</span>
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </Link>
-              </div>
+              <PrimaryButton
+                label="Browse Groceries"
+                onClick={() => router.push("/store")}
+              />
             </div>
           ) : (
-            <>
-              {/* Top High-Visibility Subtotal Banner (Flipkart/Amazon style) */}
-              <div className="bg-surface-container-lowest p-4 rounded-2xl shadow-xs border border-surface-container-high flex items-center justify-between gap-4">
-                <div>
-                  <span className="text-xs text-on-surface-variant font-medium block">
-                    Subtotal ({itemsCount} {itemsCount === 1 ? "item" : "items"}):
-                  </span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-headline text-2xl font-black text-primary font-mono">
-                      ₹{formatPaise(finalPayablePaise)}
-                    </span>
-                    {totalSavingsPaise > 0 && (
-                      <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                        You save ₹{formatPaise(totalSavingsPaise)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <Link
-                  href="/store/checkout"
-                  className="px-5 py-2.5 bg-primary hover:bg-primary-container text-on-primary font-bold text-xs sm:text-sm rounded-xl transition-all shadow-xs flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer"
+            <div className="space-y-3">
+              {cart.lines.map((line) => (
+                <div
+                  key={line.id}
+                  className="p-3 flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: jmdColors.surfaceGrey,
+                    borderRadius: jmdRadii.lg,
+                  }}
                 >
-                  <span>Proceed to Buy</span>
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </Link>
-              </div>
-
-              {/* Free Delivery Meter */}
-              <div className="bg-surface-container-lowest p-4 rounded-2xl shadow-xs border border-surface-container-high space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-emerald-700 text-[20px]">
-                      local_shipping
-                    </span>
-                    <span className="font-semibold text-on-surface">
-                      {isDeliveryFree ? (
-                        <span className="text-emerald-700 font-bold">
-                          🎉 You have unlocked Free Delivery!
-                        </span>
-                      ) : (
-                        <>
-                          Add <span className="font-bold text-primary font-mono">₹{formatPaise(deficitPaise)}</span> more for <span className="text-emerald-700 font-bold">Free Delivery</span>
-                        </>
-                      )}
-                    </span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-16 h-16 shrink-0 p-1.5 flex items-center justify-center"
+                      style={{
+                        backgroundColor: jmdColors.white,
+                        borderRadius: jmdRadii.sm,
+                      }}
+                    >
+                      <ProductImage
+                        src={line.imageUrl ?? null}
+                        alt={line.productName}
+                        className="max-h-12 w-auto object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/store/products/${line.productId}`}
+                        className="text-[14px] font-bold line-clamp-1 hover:underline"
+                      >
+                        {line.productName}
+                      </Link>
+                      <p className="text-[12px]" style={{ color: jmdColors.textSecondary }}>
+                        {formatINR(line.pricing.unitPricePaise)} / {line.weight || line.packLabel || "pc"}
+                      </p>
+                      <p className="text-[14px] font-extrabold mt-0.5">
+                        {formatINR(line.pricing.lineTotalPaise)}
+                      </p>
+                    </div>
                   </div>
-                  <span className="text-[11px] font-mono text-on-surface-variant font-medium">
-                    ₹{formatPaise(totalPaise)} / ₹{formatPaise(selectedZone.freeDeliveryThresholdPaise)}
-                  </span>
-                </div>
 
-                <div className="w-full bg-surface-container-high rounded-full h-2 overflow-hidden">
-                  <div
-                    className="bg-emerald-600 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${progressPercent}%` }}
+                  <QuantityStepper
+                    value={line.qty}
+                    min={0}
+                    disabled={busyId === line.productId}
+                    onChange={(next) => handleQtyChange(line.productId, next)}
                   />
                 </div>
-              </div>
-
-              {/* Grid: Cart Items (8 cols) & Order Summary (4 cols) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-                {/* Left Column: Cart Items */}
-                <div className="lg:col-span-8 space-y-3">
-                  <div className="bg-surface-container-lowest rounded-2xl shadow-xs border border-surface-container-high divide-y divide-surface-container overflow-hidden">
-                    {cartLines.map((line) => {
-                      const unitSavingsPaise = Math.max(0, line.mrpPaise - line.pricing.unitPricePaise);
-                      const discountPercent =
-                        line.mrpPaise > 0
-                          ? Math.round((unitSavingsPaise / line.mrpPaise) * 100)
-                          : 0;
-
-                      return (
-                        <div
-                          key={line.productId}
-                          className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between hover:bg-surface-container-low/40 transition-colors"
-                        >
-                          {/* Product Info */}
-                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                            <Link
-                              href={`/store/products/${line.productId}`}
-                              className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-white border border-surface-container-high p-1.5 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs group"
-                            >
-                              {line.imageUrl ? (
-                                <ProductImage
-                                  src={line.imageUrl}
-                                  alt={line.productName}
-                                  width={80}
-                                  height={80}
-                                  className="w-full h-full object-contain group-hover:scale-105 transition-transform"
-                                />
-                              ) : (
-                                <span className="material-symbols-outlined text-[28px] text-outline">
-                                  inventory_2
-                                </span>
-                              )}
-                            </Link>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {line.companyName && (
-                                  <span className="text-[10px] text-primary font-bold uppercase tracking-wider">
-                                    {line.companyName}
-                                  </span>
-                                )}
-                                {line.weight && (
-                                  <span className="text-[10px] bg-surface-container-low text-on-surface-variant font-medium px-1.5 py-0.2 rounded">
-                                    {line.weight}
-                                  </span>
-                                )}
-                              </div>
-
-                              <h3 className="text-xs sm:text-sm font-bold text-on-surface mt-0.5 line-clamp-2">
-                                <Link
-                                  href={`/store/products/${line.productId}`}
-                                  className="hover:text-primary transition-colors"
-                                >
-                                  {line.productName}
-                                </Link>
-                              </h3>
-
-                              <div className="flex items-baseline gap-2 mt-1 flex-wrap">
-                                <span className="text-sm sm:text-base font-bold text-primary font-mono">
-                                  ₹{formatPaise(line.pricing.unitPricePaise)}
-                                </span>
-                                {unitSavingsPaise > 0 && (
-                                  <>
-                                    <span className="text-xs text-outline line-through">
-                                      ₹{formatPaise(line.mrpPaise)}
-                                    </span>
-                                    <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.2 rounded">
-                                      Save ₹{formatPaise(unitSavingsPaise)} ({discountPercent}% off)
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Stepper & Line Total Box */}
-                          <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4 pt-2 sm:pt-0 border-t sm:border-0 border-surface-container">
-                            {/* Stepper */}
-                            <div className="flex items-center bg-surface-container-low rounded-lg p-1 border border-surface-container-high">
-                              <button
-                                type="button"
-                                onClick={() => handleQtyChange(line.productId, line.qty - 1)}
-                                className="w-8 h-8 flex items-center justify-center text-primary hover:bg-surface-container-lowest rounded font-bold text-base transition-colors cursor-pointer"
-                                title="Decrease"
-                              >
-                                -
-                              </button>
-                              <span className="w-8 text-center text-xs font-bold text-on-surface font-mono">
-                                {line.qty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleQtyChange(line.productId, line.qty + 1)}
-                                className="w-8 h-8 flex items-center justify-center text-primary hover:bg-surface-container-lowest rounded font-bold text-base transition-colors cursor-pointer"
-                                title="Increase"
-                              >
-                                +
-                              </button>
-                            </div>
-
-                            {/* Line Total */}
-                            <div className="text-right min-w-[80px]">
-                              <div className="text-xs text-outline font-medium">Subtotal:</div>
-                              <div className="text-sm sm:text-base font-extrabold text-on-surface font-mono">
-                                ₹{formatPaise(line.pricing.lineTotalPaise)}
-                              </div>
-                            </div>
-
-                            {/* Delete Item */}
-                            <button
-                              type="button"
-                              onClick={() => handleRemove(line.productId)}
-                              className="text-outline hover:text-rose-600 transition-colors p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer"
-                              title="Remove item"
-                            >
-                              <span className="material-symbols-outlined text-[18px]">delete</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Right Column: Order Summary (Sticky Desktop) */}
-                <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-40">
-                  <div className="bg-surface-container-lowest p-5 rounded-2xl shadow-xs border border-surface-container-high flex flex-col gap-4">
-                    <h2 className="text-sm font-bold text-on-surface font-headline border-b border-surface-container pb-2">
-                      Price Details ({itemsCount} {itemsCount === 1 ? "Item" : "Items"})
-                    </h2>
-
-                    <div className="space-y-2.5 text-xs text-on-surface-variant">
-                      <div className="flex justify-between">
-                        <span>Total Items MRP</span>
-                        <span className="font-mono font-semibold text-on-surface line-through">
-                          ₹{formatPaise(cart.subtotalPaise)}
-                        </span>
-                      </div>
-
-                      {totalSavingsPaise > 0 && (
-                        <div className="flex justify-between text-emerald-700 font-semibold">
-                          <span>Wholesale Slab Savings</span>
-                          <span className="font-mono">- ₹{formatPaise(totalSavingsPaise)}</span>
-                        </div>
-                      )}
-
-                      <div className="flex justify-between">
-                        <span>Items Price</span>
-                        <span className="font-mono font-bold text-on-surface">
-                          ₹{formatPaise(totalPaise)}
-                        </span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span>Delivery Fee</span>
-                        <span className={isDeliveryFree ? "text-emerald-700 font-bold" : "text-on-surface font-mono"}>
-                          {isDeliveryFree ? "FREE" : `₹${formatPaise(deliveryFeePaise)}`}
-                        </span>
-                      </div>
-
-                      <div className="pt-3 border-t border-surface-container flex items-baseline justify-between text-base font-bold text-on-surface">
-                        <span>Total Amount</span>
-                        <span className="text-primary text-2xl font-black font-mono">
-                          ₹{formatPaise(finalPayablePaise)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <Link
-                      href="/store/checkout"
-                      className="w-full py-3 bg-primary hover:bg-primary-container text-on-primary font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm text-center cursor-pointer"
-                    >
-                      <span>Proceed to Checkout</span>
-                      <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                    </Link>
-
-                    <div className="flex items-center justify-center gap-3 text-[11px] text-outline pt-1">
-                      <span className="flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">lock</span>
-                        <span>Secure Checkout</span>
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">verified</span>
-                        <span>100% Genuine</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Mobile Sticky Bottom Checkout Bar (Ensures total is NEVER hidden on phone!) */}
-              <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md border-t border-surface-container-high px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
-                <div className="min-w-0 shrink-0">
-                  <div className="text-[10px] text-on-surface-variant font-medium">Total Amount</div>
-                  <div className="font-headline text-base sm:text-lg font-black text-primary font-mono truncate">
-                    ₹{formatPaise(finalPayablePaise)}
-                  </div>
-                  {isDeliveryFree && (
-                    <div className="text-[10px] text-emerald-700 font-bold truncate">Free Delivery</div>
-                  )}
-                </div>
-
-                <Link
-                  href="/store/checkout"
-                  className="shrink-0 px-4 py-2 sm:px-5 sm:py-2.5 bg-primary hover:bg-primary-container text-on-primary font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap"
-                >
-                  <span>Checkout ({totalPieces} pcs)</span>
-                  <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
-                </Link>
-              </div>
-            </>
+              ))}
+            </div>
           )}
-        </div>
-      </main>
+        </main>
+      </div>
 
-      {/* Store Footer */}
-      <StoreFooter />
+      {cart.lines.length > 0 && (
+        <footer className="px-4 pt-5 space-y-3">
+          <div
+            className="p-4 space-y-2 text-[13px]"
+            style={{
+              backgroundColor: jmdColors.surfaceGrey,
+              borderRadius: jmdRadii.lg,
+            }}
+          >
+            <div className="flex justify-between">
+              <span style={{ color: jmdColors.textSecondary }}>
+                Items ({cart.totalPieces})
+              </span>
+              <span className="font-bold">{formatINR(cart.totalPaise)}</span>
+            </div>
+            <div className="flex justify-between text-[15px] font-extrabold pt-2 border-t" style={{ borderColor: jmdColors.borderSubtle }}>
+              <span>Estimated Total</span>
+              <span>{formatINR(cart.totalPaise)}</span>
+            </div>
+          </div>
+
+          <PrimaryButton
+            label={`Checkout · ${formatINR(cart.totalPaise)}`}
+            trailingIcon={<ArrowRight className="w-4 h-4" />}
+            onClick={() =>
+              router.push(loggedIn ? "/store/checkout" : "/store/auth/login")
+            }
+          />
+        </footer>
+      )}
     </div>
   );
 }

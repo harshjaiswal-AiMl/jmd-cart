@@ -1,26 +1,26 @@
 "use server";
 
-import { auth } from "@/auth";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { addressService } from "@/modules/address/address.service";
 import { UserAddressInput, SavedAddressDto } from "@/modules/address/address.types";
 import { revalidatePath } from "next/cache";
 
 export async function getUserAddressesAction(): Promise<SavedAddressDto[]> {
-  const session = await auth();
-  if (!session?.user?.id) return [];
-  return addressService.getUserAddresses(session.user.id);
+  const user = await getCustomerSessionFromRequest();
+  if (!user?.id) return [];
+  return addressService.getUserAddresses(user.id);
 }
 
 export async function saveUserAddressAction(
   input: UserAddressInput
 ): Promise<{ success: boolean; address?: SavedAddressDto; error?: string }> {
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
+    const user = await getCustomerSessionFromRequest();
+    if (!user?.id) {
       return { success: false, error: "Please sign in to save addresses" };
     }
 
-    const saved = await addressService.saveAddress(session.user.id, input);
+    const saved = await addressService.saveAddress(user.id, input);
     revalidatePath("/store/checkout");
     revalidatePath("/store/cart");
     return { success: true, address: saved };
@@ -48,12 +48,12 @@ export async function deleteUserAddressAction(
   addressId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
+    const user = await getCustomerSessionFromRequest();
+    if (!user?.id) {
       return { success: false, error: "Unauthorized" };
     }
 
-    const ok = await addressService.deleteAddress(session.user.id, addressId);
+    const ok = await addressService.deleteAddress(user.id, addressId);
     if (!ok) return { success: false, error: "Address not found" };
 
     revalidatePath("/store/checkout");
@@ -67,12 +67,12 @@ export async function setDefaultAddressAction(
   addressId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
+    const user = await getCustomerSessionFromRequest();
+    if (!user?.id) {
       return { success: false, error: "Unauthorized" };
     }
 
-    const ok = await addressService.setDefaultAddress(session.user.id, addressId);
+    const ok = await addressService.setDefaultAddress(user.id, addressId);
     if (!ok) return { success: false, error: "Address not found" };
 
     revalidatePath("/store/checkout");

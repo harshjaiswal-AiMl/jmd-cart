@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { cartService } from "@/modules/cart/cart.service";
@@ -16,23 +16,23 @@ export const metadata: Metadata = {
 };
 
 export default async function CheckoutPage() {
-  const session = await auth();
+  const sessionUser = await getCustomerSessionFromRequest();
 
-  if (!session?.user?.id) {
-    redirect("/login?callbackUrl=/store/checkout");
+  if (!sessionUser?.id) {
+    redirect("/store/auth/login");
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: sessionUser.id },
     include: { party: true },
   });
 
   const [cart, deliveryZones, paymentSettings, filterOptions, initialAddresses] = await Promise.all([
-    cartService.getCartSummary(session.user.id),
+    cartService.getCartSummary(sessionUser.id),
     deliveryService.getDeliveryZones(),
     settingsService.getPaymentModeSettings(),
     storeService.getFilterOptions(),
-    addressService.getUserAddresses(session.user.id),
+    addressService.getUserAddresses(sessionUser.id),
   ]);
 
   if (!cart || cart.itemsCount === 0) {

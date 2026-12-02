@@ -1,11 +1,11 @@
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 
 export default async function BuyerOrdersPage() {
-  const session = await auth();
+  const user = await getCustomerSessionFromRequest();
 
-  if (!session?.user?.id) {
-    redirect("/login?callbackUrl=/store/account?tab=orders");
+  if (!user?.id) {
+    redirect("/store/auth/login");
   }
 
   redirect("/store/account?tab=orders");
