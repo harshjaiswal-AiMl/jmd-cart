@@ -1,24 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MobileAuthService } from "@/modules/mobile/mobile-auth.service";
-import { MobileDeviceService } from "@/modules/mobile/mobile-device.service";
-import { getMobileAuthUser } from "@/modules/mobile/mobile-auth.middleware";
+import { EmailOtpAuthService } from "@/modules/auth/email-otp.service";
+import {
+  ACCESS_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+} from "@/lib/customer-session";
 
 export async function POST(req: NextRequest) {
-  try {
-    const user = await getMobileAuthUser(req);
-    const body = await req.json().catch(() => ({}));
-    const { deviceId } = body;
+  const body = await req.json().catch(() => ({}));
+  const refreshToken =
+    (typeof body.refreshToken === "string" && body.refreshToken) ||
+    req.cookies.get(REFRESH_COOKIE_NAME)?.value ||
+    "";
 
-    if (user && deviceId) {
-      await MobileAuthService.revokeDeviceTokens(user.id, deviceId);
-      await MobileDeviceService.unregisterDevice(deviceId);
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: "Logged out successfully",
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Failed to log out" }, { status: 400 });
+  if (refreshToken) {
+    await EmailOtpAuthService.revokeRefreshToken(refreshToken).catch(() => {});
   }
+
+  const res = NextResponse.json({ success: true }, { status: 200 });
+  res.cookies.delete(ACCESS_COOKIE_NAME);
+  res.cookies.delete(REFRESH_COOKIE_NAME);
+  return res;
 }

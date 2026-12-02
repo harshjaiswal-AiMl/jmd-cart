@@ -1,27 +1,62 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MobileAuthService } from "@/modules/mobile/mobile-auth.service";
+import {
+  AuthServiceError,
+  EmailOtpAuthService,
+} from "@/modules/auth/email-otp.service";
+import {
+  ACCESS_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+} from "@/lib/customer-session";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { refreshToken, deviceId } = body;
+    const refreshToken =
+      (typeof body.refreshToken === "string" && body.refreshToken) ||
+      req.cookies.get(REFRESH_COOKIE_NAME)?.value ||
+      "";
 
-    if (!refreshToken || !deviceId) {
-      return NextResponse.json({ error: "refreshToken and deviceId are required" }, { status: 400 });
+    if (!refreshToken) {
+      return NextResponse.json(
+        { error: "Refresh token is required", code: "MISSING_REFRESH_TOKEN" },
+        { status: 400 }
+      );
     }
 
-    const rotated = await MobileAuthService.rotateRefreshToken(refreshToken, deviceId);
-    if (!rotated) {
-      return NextResponse.json({ error: "Invalid or expired refresh token" }, { status: 401 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      accessToken: rotated.accessToken,
-      refreshToken: rotated.refreshToken,
-      user: rotated.user,
+    const result = await EmailOtpAuthService.rotateRefreshToken({
+      refreshToken,
+      deviceInfo: req.headers.get("user-agent") || null,
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Failed to refresh token" }, { status: 400 });
+
+    const res = NextResponse.json(result, { status: 200 });
+    const isProd = process.env.NODE_ENV === "production";
+
+    res.cookies.set(ACCESS_COOKIE_NAME, result.accessToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProd,
+      path: "/",
+      maxAge: 15 * 60,
+    });
+    res.cookies.set(REFRESH_COOKIE_NAME, result.refreshToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProd,
+      path: "/",
+      maxAge: 30 * 24 * 60 * 60,
+    });
+
+    return res;
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.status }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to refresh token", code: "INTERNAL_ERROR" },
+      { status: 500 }
+    );
   }
 }
