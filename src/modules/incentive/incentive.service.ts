@@ -544,6 +544,7 @@ export class IncentiveService {
     });
 
     for (const entry of credited) {
+      if (!entry.invoiceId) continue;
       await tx.incentiveEntry.upsert({
         where: {
           invoiceId_invoiceLineId_type: {
@@ -606,6 +607,7 @@ export class IncentiveService {
     });
 
     for (const entry of credited) {
+      if (!entry.invoiceId) continue;
       await tx.incentiveEntry.upsert({
         where: {
           invoiceId_invoiceLineId_type: {
@@ -979,21 +981,28 @@ export class IncentiveService {
       throw new ForbiddenError("Only Administrators can add incentive adjustments");
     }
 
+    if (!params.agentUserId?.trim()) {
+      throw new Error("Staff / Agent is required for manual adjustment.");
+    }
+    if (!/^\d{4}-\d{2}$/.test(params.period)) {
+      throw new Error("Period must be in YYYY-MM format.");
+    }
+    if (!Number.isInteger(params.amountPaise) || params.amountPaise === 0) {
+      throw new Error("Adjustment amount must be a non-zero integer in paise.");
+    }
+    if (!params.reason || params.reason.trim().length < 3) {
+      throw new Error("Adjustment reason is required (at least 3 characters).");
+    }
+
     const payout = await incentiveRepository.getPayout(params.agentUserId, params.period);
     if (payout?.status === IncentivePayoutStatus.PAID) {
       throw new Error(`Cannot add adjustments to locked period ${params.period}.`);
     }
 
-    // Find any invoice for dummy relation or create adjustment entry
-    const sampleInvoice = await prisma.invoice.findFirst({
-      select: { id: true },
-    });
-    if (!sampleInvoice) throw new Error("No invoices exist in database");
-
     return prisma.incentiveEntry.create({
       data: {
         agentUserId: params.agentUserId,
-        invoiceId: sampleInvoice.id,
+        invoiceId: null,
         type: IncentiveEntryType.ADJUSTMENT,
         status: IncentiveEntryStatus.CREDITED,
         baseAmountPaise: Math.abs(params.amountPaise),
@@ -1002,7 +1011,7 @@ export class IncentiveService {
         triggerEvent: "MANUAL_ADJUSTMENT",
         triggeredAt: new Date(),
         period: params.period,
-        note: `Manual adjustment: ${params.reason}`,
+        note: `Manual adjustment: ${params.reason.trim()}`,
         createdBy: params.actorId,
       },
     });

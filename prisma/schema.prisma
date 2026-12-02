@@ -1329,7 +1329,7 @@ model IncentivePayout {
 model IncentiveEntry {
   id              String               @id @default(cuid())
   agentUserId     String               @map("agent_user_id")
-  invoiceId       String               @map("invoice_id")
+  invoiceId       String?              @map("invoice_id")
   invoiceLineId   String?              @map("invoice_line_id")
   orderId         String?              @map("order_id")
   type            IncentiveEntryType
@@ -1346,7 +1346,7 @@ model IncentiveEntry {
   payoutId        String?              @map("payout_id")
 
   agentUser User             @relation(fields: [agentUserId], references: [id], onDelete: Cascade)
-  invoice   Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoice   Invoice?         @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   order     Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
   payout    IncentivePayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
 
