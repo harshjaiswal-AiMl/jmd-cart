@@ -584,10 +584,30 @@ export const NAV_GROUP_ORDER: Array<{ name: NavGroupName; icon: string }> = [
   { name: "Settings & People", icon: "Settings" },
 ];
 
+const ADMIN_PRIMARY_NAV_IDS = new Set<string>([
+  "dash-owner",
+  "dash-godown",
+  "sales-pos",
+  "sales-online-orders",
+  "sales-invoices",
+  "sales-van-reconcile",
+  "dispatch-board",
+  "del-orders",
+  "inv-overview",
+  "inv-operations",
+  "inv-purchases",
+  "cat-products",
+  "party-all",
+  "acc-reports",
+  "acc-gst",
+  "people-users",
+  "adm-business",
+]);
+
 /**
  * Returns the grouped navigation items visible to a given UserRole.
- * For SUPER_ADMIN and ADMIN, every group and every item is visible.
- * For non-admin roles, each role sees at most 6 focused operational items.
+ * For SUPER_ADMIN and ADMIN, shows the streamlined primary admin navigation.
+ * For non-admin roles, each role sees its focused operational items.
  */
 export function getNavGroupsForRole(
   role: UserRole | string,
@@ -600,7 +620,10 @@ export function getNavGroupsForRole(
   return NAV_GROUP_ORDER.map((grp) => {
     const items = NAV_ITEMS.filter((item) => {
       if (item.group !== grp.name) return false;
-      const baseVisible = isSuperOrAdmin || item.roles.includes(role as UserRole);
+      if (isSuperOrAdmin) {
+        return ADMIN_PRIMARY_NAV_IDS.has(item.id);
+      }
+      const baseVisible = item.roles.includes(role as UserRole);
       if (!effectivePermissions || !item.requiredPermission) {
         return baseVisible;
       }

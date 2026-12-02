@@ -537,14 +537,14 @@ export function ManagementShell({
                               ? `${group.name}: ${item.label}`
                               : undefined
                           }
-                          className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-[14px] transition ${
+                          className={`flex items-center justify-between gap-3.5 px-3.5 py-2.5 rounded-lg text-[15px] transition ${
                             active
                               ? "bg-[#0d6efd]/10 text-[#0d6efd] font-semibold"
                               : "text-[#5b6166] font-normal hover:bg-[#f8f9fa] hover:text-[#474747]"
                           }`}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <ItemIcon className="w-[18px] h-[18px] shrink-0" />
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <ItemIcon className="w-5 h-5 shrink-0" />
                             {!isCollapsed && (
                               <span className="truncate">{item.label}</span>
                             )}
@@ -603,7 +603,7 @@ export function ManagementShell({
       <aside
         aria-label="Management Sidebar"
         className={`hidden lg:flex flex-col shrink-0 transition-all duration-200 sticky top-0 h-screen z-30 print:hidden ${
-          sidebarCollapsed ? "w-[70px]" : "w-[260px]"
+          sidebarCollapsed ? "w-[74px]" : "w-[272px]"
         }`}
       >
         {renderSidebarContent(false)}
@@ -627,8 +627,8 @@ export function ManagementShell({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 print:p-0 print:m-0 print:block">
-        {/* Top Bar (70px Maxton style) */}
-        <header className="sticky top-0 z-20 h-[70px] bg-white/95 backdrop-blur border-b border-[#dee2e6] px-4 sm:px-6 flex items-center justify-between gap-4 print:hidden">
+        {/* Top Bar (74px Maxton style) */}
+        <header className="sticky top-0 z-20 h-[74px] bg-white/95 backdrop-blur border-b border-[#dee2e6] px-4 sm:px-6 flex items-center justify-between gap-4 print:hidden">
           {/* Left: Mobile Menu + Wide Pill Search */}
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
@@ -643,7 +643,7 @@ export function ManagementShell({
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="flex items-center gap-2.5 h-[42px] w-full max-w-2xl px-4 rounded-full bg-[#f8f9fa] hover:bg-[#eff1f3] border border-[#dee2e6] text-[14px] text-[#939aa0] transition text-left"
+              className="flex items-center gap-3 h-[44px] w-full max-w-2xl px-4 rounded-full bg-[#f8f9fa] hover:bg-[#eff1f3] border border-[#dee2e6] text-[15px] text-[#939aa0] transition text-left"
               aria-label="Search pages and products"
             >
               <Search className="w-4 h-4 text-[#5b6166] shrink-0" />

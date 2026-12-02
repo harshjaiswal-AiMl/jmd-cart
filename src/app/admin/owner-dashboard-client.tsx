@@ -207,8 +207,8 @@ export function OwnerDashboardClient({
                   {userName.slice(0, 1).toUpperCase()}
                 </div>
                 <div>
-                  <p className="text-[14px] text-[#5b6166]">Welcome back</p>
-                  <h1 className="text-[24px] font-bold leading-tight text-[#474747]">
+                  <p className="text-[15px] text-[#5b6166]">Welcome back</p>
+                  <h1 className="text-[26px] font-bold leading-tight text-[#474747]">
                     {userName}!
                   </h1>
                 </div>
@@ -216,10 +216,10 @@ export function OwnerDashboardClient({
 
               <div className="flex flex-wrap items-center gap-8">
                 <div>
-                  <div className="text-[26px] font-bold leading-tight tabular-nums text-[#474747]">
+                  <div className="text-[28px] font-bold leading-tight tabular-nums text-[#474747]">
                     {formatInr(metrics.todaySalesPaise)}
                   </div>
-                  <p className="mt-0.5 text-[13px] text-[#5b6166]">
+                  <p className="mt-1 text-[14px] text-[#5b6166]">
                     Today&apos;s Sales
                   </p>
                   <div
@@ -233,10 +233,10 @@ export function OwnerDashboardClient({
                 <div className="hidden h-12 w-px bg-[#dee2e6] sm:block" />
 
                 <div>
-                  <div className="text-[26px] font-bold leading-tight tabular-nums text-[#474747]">
+                  <div className="text-[28px] font-bold leading-tight tabular-nums text-[#474747]">
                     {growthPct >= 0 ? `+${growthPct}%` : `${growthPct}%`}
                   </div>
-                  <p className="mt-0.5 text-[13px] text-[#5b6166]">
+                  <p className="mt-1 text-[14px] text-[#5b6166]">
                     Growth Rate
                   </p>
                   <div
@@ -401,10 +401,10 @@ export function OwnerDashboardClient({
             {/* KPI 1: Collection Gauge */}
             <div className="flex flex-col justify-between rounded-2xl border border-[#dee2e6] bg-white p-5">
               <div>
-                <div className="text-[22px] font-bold tabular-nums text-[#474747]">
+                <div className="text-[26px] font-bold tabular-nums text-[#474747]">
                   {formatCompactInr(totalCollectedPaise)}
                 </div>
-                <p className="text-[13px] text-[#5b6166]">Cash + UPI</p>
+                <p className="text-[14px] text-[#5b6166]">Cash + UPI</p>
               </div>
               <div className="relative my-3 flex items-center justify-center">
                 <svg className="h-24 w-24 -rotate-90" viewBox="0 0 100 100">
@@ -427,11 +427,11 @@ export function OwnerDashboardClient({
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="absolute text-[16px] font-bold tabular-nums text-[#474747]">
+                <span className="absolute text-[17px] font-bold tabular-nums text-[#474747]">
                   {collectionPct}%
                 </span>
               </div>
-              <p className="text-center text-[12px] text-[#939aa0]">
+              <p className="text-center text-[13px] text-[#939aa0]">
                 of today&apos;s billing
               </p>
             </div>
@@ -439,10 +439,10 @@ export function OwnerDashboardClient({
             {/* KPI 2: Total Stock Units */}
             <div className="flex flex-col justify-between rounded-2xl border border-[#dee2e6] bg-white p-5">
               <div>
-                <div className="text-[22px] font-bold tabular-nums text-[#474747]">
+                <div className="text-[26px] font-bold tabular-nums text-[#474747]">
                   {metrics.totalStockUnits.toLocaleString("en-IN")}
                 </div>
-                <p className="text-[13px] text-[#5b6166]">Stock Units</p>
+                <p className="text-[14px] text-[#5b6166]">Stock Units</p>
               </div>
               <div className="my-3 h-16 w-full">
                 <svg className="h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 40">
@@ -456,7 +456,7 @@ export function OwnerDashboardClient({
                   <path d="M0,32 Q20,12 40,24 T75,14 L100,8" fill="none" stroke="#17ad37" strokeWidth="2.5" />
                 </svg>
               </div>
-              <p className="text-[12px] text-[#939aa0]">
+              <p className="text-[13px] text-[#939aa0]">
                 <span className="font-semibold text-[#02c27a]">{metrics.totalLowStockCount}</span> low stock SKUs
               </p>
             </div>
@@ -464,10 +464,10 @@ export function OwnerDashboardClient({
             {/* KPI 3: Online Orders */}
             <div className="flex flex-col justify-between rounded-2xl border border-[#dee2e6] bg-white p-5">
               <div>
-                <div className="text-[22px] font-bold tabular-nums text-[#474747]">
+                <div className="text-[26px] font-bold tabular-nums text-[#474747]">
                   {activeOnlineOrders}
                 </div>
-                <p className="text-[13px] text-[#5b6166]">Online Orders</p>
+                <p className="text-[14px] text-[#5b6166]">Online Orders</p>
               </div>
               <div className="my-3 flex h-16 items-end justify-between gap-1.5">
                 {[30, 45, 38, 60, 52, 75, 88].map((h, i) => (
@@ -481,7 +481,7 @@ export function OwnerDashboardClient({
                   />
                 ))}
               </div>
-              <p className="text-[12px] text-[#939aa0]">
+              <p className="text-[13px] text-[#939aa0]">
                 <span className="font-semibold text-[#02c27a]">{metrics.pendingOrdersCount}</span> pending pick
               </p>
             </div>
@@ -489,10 +489,10 @@ export function OwnerDashboardClient({
             {/* KPI 4: Active Vans */}
             <div className="flex flex-col justify-between rounded-2xl border border-[#dee2e6] bg-white p-5">
               <div>
-                <div className="text-[22px] font-bold tabular-nums text-[#474747]">
+                <div className="text-[26px] font-bold tabular-nums text-[#474747]">
                   {metrics.activeVansCount} Vans
                 </div>
-                <p className="text-[13px] text-[#5b6166]">Active Fleet</p>
+                <p className="text-[14px] text-[#5b6166]">Active Fleet</p>
               </div>
               <div className="my-3 h-16 w-full">
                 <svg className="h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 40">
@@ -514,7 +514,7 @@ export function OwnerDashboardClient({
                   ))}
                 </svg>
               </div>
-              <p className="text-[12px] text-[#939aa0]">
+              <p className="text-[13px] text-[#939aa0]">
                 {metrics.pendingCashHandoverCount} cash handovers due
               </p>
             </div>
