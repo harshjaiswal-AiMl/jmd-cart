@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { jmdColors, jmdTypography } from "@/design-system/tokens";
-import { JmdBrandLogo } from "@/components/design-system";
+import { BrandLogo } from "@/components/qcommerce";
 
 export default function StoreSplashPage() {
   const router = useRouter();
@@ -51,7 +51,7 @@ export default function StoreSplashPage() {
       }}
     >
       <div className="animate-pulse">
-        <JmdBrandLogo size="lg" />
+        <BrandLogo variant="full" size="lg" />
       </div>
     </main>
   );

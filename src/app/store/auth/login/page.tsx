@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { jmdColors, jmdRadii, jmdTypography } from "@/design-system/tokens";
-import { JmdBrandLogo, PrimaryButton } from "@/components/design-system";
+import { PrimaryButton } from "@/components/design-system";
+import { BrandLogo } from "@/components/qcommerce";
 
 function StoreLoginInner() {
   const router = useRouter();
@@ -71,7 +72,7 @@ function StoreLoginInner() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <JmdBrandLogo size="sm" />
+          <BrandLogo variant="full" size="sm" />
           <div className="w-11" />
         </div>
 
