@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { auth } from "@/auth";
+import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { addressService } from "@/modules/address/address.service";
@@ -22,19 +22,19 @@ export default async function AccountPage({
     tab?: "orders" | "addresses" | "profile" | "wishlist" | "security";
   };
 }) {
-  const session = await auth();
+  const sessionUser = await getCustomerSessionFromRequest();
 
-  if (!session?.user?.id) {
-    redirect("/login?callbackUrl=/store/account");
+  if (!sessionUser?.id) {
+    redirect("/store/auth/login");
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: sessionUser.id },
     include: { party: true },
   });
 
   if (!user) {
-    redirect("/login?callbackUrl=/store/account");
+    redirect("/store/auth/login");
   }
 
   const [initialAddresses, initialOrders, cart, filterOptions, wishlistItems] =

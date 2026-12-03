@@ -334,6 +334,7 @@ export function ProductDetailClient({
           {product.isAvailable ? (
             <PrimaryButton
               label={`Add - ${formattedTotal}`}
+              style={{ backgroundColor: "#2F5FD0" }}
               loading={isPending}
               onClick={handleAddToCart}
               trailingIcon={<ShoppingBag className="w-4 h-4" />}

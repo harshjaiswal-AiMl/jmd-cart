@@ -1,35 +1,23 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronRight, Volume2, VolumeX, Maximize2 } from "lucide-react";
 import {
-  Menu,
-  Navigation,
-  ChevronDown,
-  Clock,
-  ShoppingBag,
-  X,
-  User,
-  Package,
-  Heart,
-  ListChecks,
-  LogOut,
-  MapPin,
-  Store,
-} from "lucide-react";
-import { jmdColors, jmdRadii, jmdTypography } from "@/design-system/tokens";
+  qcColors,
+  qcRadii,
+  qcTypography,
+  HeaderThemeKey,
+} from "@/design-system/video-tokens";
 import {
-  SegmentedToggle,
-  FulfillmentMode,
-  SearchBar,
-  BannerCarousel,
-  BannerSlide,
-  CategoryChip,
-  ProductCard,
-  JmdBrandLogo,
-  PrimaryButton,
-} from "@/components/design-system";
+  AppHeader,
+  HeroOfferRail,
+  QcProductCard,
+  BottomStack,
+  BrandLogo,
+  ProductTagType,
+} from "@/components/qcommerce";
 import type { StoreProductItem } from "@/modules/store/store.service";
 import type { SavedAddressDto } from "@/modules/address/address.types";
 import type { DeliveryZone } from "@/modules/delivery/delivery.types";
@@ -38,6 +26,7 @@ import {
   updateCartQtyAction,
   removeFromCartAction,
 } from "@/app/store/cart/actions";
+import { toggleWishlistAction } from "@/app/store/wishlist/actions";
 
 interface StoreBannerDto {
   id: string;
@@ -49,157 +38,183 @@ interface StoreBannerDto {
 interface CatalogueClientProps {
   user: { id: string; name: string; email: string | null; phone: string } | null;
   initialProducts: StoreProductItem[];
-  totalProducts: number;
-  categories: Array<{ id: string; name: string; productCount?: number }>;
+  categories: Array<{ id: string; name: string }>;
+  companies: Array<{ id: string; name: string }>;
   banners: StoreBannerDto[];
   savedAddresses: SavedAddressDto[];
   deliveryZones: DeliveryZone[];
-  pickupLocations: Array<{ id: string; name: string }>;
-  initialSearch: string;
-  initialCategoryId: string;
   initialCartQuantities: Record<string, number>;
   initialCartTotalPieces: number;
+  initialCartTotalPaise: number;
+  initialWishlistIds: string[];
 }
 
-function getCategoryEmoji(name: string): string {
-  const n = name.toLowerCase();
-  if (n.includes("veg")) return "🍅";
-  if (n.includes("fruit")) return "🥑";
-  if (n.includes("dairy") || n.includes("milk") || n.includes("paneer")) return "🧀";
-  if (n.includes("spice") || n.includes("masala")) return "🌶️";
-  if (n.includes("oil") || n.includes("ghee")) return "🫙";
-  if (n.includes("rice") || n.includes("atta") || n.includes("flour") || n.includes("dal")) return "🌾";
-  if (n.includes("snack") || n.includes("biscuit") || n.includes("namkeen")) return "🥨";
-  if (n.includes("bev") || n.includes("tea") || n.includes("coffee") || n.includes("drink")) return "☕";
-  return "🛒";
-}
+const CATEGORY_GROUPS = [
+  {
+    title: "Fresh items",
+    items: [
+      { label: "Fresh Vegetables", emoji: "🥦" },
+      { label: "Fresh Fruits", emoji: "🍎" },
+      { label: "Dairy Bread and Eggs", emoji: "🥛" },
+      { label: "Meat and Seafood", emoji: "🍗" },
+    ],
+  },
+  {
+    title: "Grocery & Kitchen",
+    items: [
+      { label: "Atta Rice and Dal", emoji: "🌾" },
+      { label: "Masalas", emoji: "🌶️" },
+      { label: "Oils and Ghee", emoji: "🫙" },
+      { label: "Cereals and Breakfast", emoji: "🥣" },
+    ],
+  },
+  {
+    title: "Snacks & drinks",
+    items: [
+      { label: "Cold Drinks and Juices", emoji: "🥤" },
+      { label: "Ice Creams and Frozen", emoji: "🍨" },
+      { label: "Chips and Namkeens", emoji: "🥨" },
+      { label: "Chocolates", emoji: "🍫" },
+      { label: "Biscuits and Cakes", emoji: "🍪" },
+      { label: "Tea Coffee and Milk", emoji: "☕" },
+      { label: "Sauces and Spreads", emoji: "🍯" },
+      { label: "Sweet Corner", emoji: "🍬" },
+      { label: "Noodles and Pasta", emoji: "🍜" },
+      { label: "Frozen Food", emoji: "🧊" },
+      { label: "Dry Fruits and Seeds", emoji: "🥜" },
+      { label: "Paan Corner", emoji: "🌿" },
+    ],
+  },
+  {
+    title: "Beauty & Wellness",
+    items: [
+      { label: "Bath and Body", emoji: "🧼" },
+      { label: "Hair Care", emoji: "🧴" },
+      { label: "Skincare", emoji: "✨" },
+      { label: "Makeup", emoji: "💄" },
+      { label: "Feminine Hygiene", emoji: "🩹" },
+      { label: "Sexual Wellness", emoji: "💊" },
+      { label: "Health and Pharma", emoji: "🩺" },
+      { label: "Baby Care", emoji: "🍼" },
+    ],
+  },
+  {
+    title: "Household & Lifestyle",
+    items: [
+      { label: "Home and Kitchen", emoji: "🍳" },
+      { label: "Puja Store", emoji: "🪔" },
+      { label: "Cleaners and Repellents", emoji: "🧹" },
+      { label: "Toys and Stationery", emoji: "🧸" },
+      { label: "Electronics & Appliances", emoji: "🔌" },
+      { label: "Fashion", emoji: "👕" },
+      { label: "Pet Supplies", emoji: "🐾" },
+      { label: "Sports and Fitness", emoji: "🏋️" },
+    ],
+  },
+];
 
-function formatUnitLabel(p: StoreProductItem): string {
-  if (p.weight && p.weight.trim()) {
-    return p.weight.trim();
-  }
-  return p.packLabel || "pc";
-}
+const FEATURED_BRAND_LOGOS = [
+  { name: "Aashirvaad", src: "/brand/aashirvad.svg" },
+  { name: "Bikaji", src: "/brand/bikaji.svg" },
+  { name: "MDH", src: "/brand/mdh-logo.png" },
+  { name: "Dawat", src: "/brand/dawat.svg" },
+  { name: "Patanjali", src: "/brand/patanjali.svg" },
+  { name: "Himalaya", src: "/brand/himalaya.svg" },
+  { name: "Saloni", src: "/brand/saloni.svg" },
+  { name: "Sundrop", src: "/brand/sundrop.svg" },
+];
 
 export function CatalogueClient({
   user,
   initialProducts,
-  totalProducts,
-  categories,
   banners,
   savedAddresses,
   deliveryZones,
-  pickupLocations,
-  initialSearch,
-  initialCategoryId,
   initialCartQuantities,
   initialCartTotalPieces,
+  initialCartTotalPaise,
+  initialWishlistIds,
 }: CatalogueClientProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<FulfillmentMode>("delivery");
-  const [search, setSearch] = useState(initialSearch);
-  const [categoryId, setCategoryId] = useState(initialCategoryId);
-  const [products, setProducts] = useState<StoreProductItem[]>(initialProducts);
-  const [total, setTotal] = useState(totalProducts);
-  const [loadingGrid, setLoadingGrid] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-
+  const [themeKey, setThemeKey] = useState<HeaderThemeKey>("lavender");
   const [cartQty, setCartQty] = useState<Record<string, number>>(initialCartQuantities);
-  const [cartTotalPieces, setCartTotalPieces] = useState(initialCartTotalPieces);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [cartPieces, setCartPieces] = useState(initialCartTotalPieces);
+  const [cartTotalPaise, setCartTotalPaise] = useState(initialCartTotalPaise);
+  const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set(initialWishlistIds));
+  const [promoIndex, setPromoIndex] = useState(0);
+  const [mutedVideo, setMutedVideo] = useState(true);
+  const [etaText, setEtaText] = useState("10 mins");
+  const [selectedAddressLabel, setSelectedAddressLabel] = useState("Home");
+  const [selectedAddressText, setSelectedAddressText] = useState(
+    savedAddresses[0]
+      ? `${savedAddresses[0].addressLine}, ${savedAddresses[0].area}, ${savedAddresses[0].city}`
+      : deliveryZones[0]?.name || "Saharsa Town, Bihar"
+  );
   const [toast, setToast] = useState<string | null>(null);
-
-  const defaultAddr = savedAddresses.find((a) => a.isDefault) || savedAddresses[0] || null;
-  const [selectedAddressId, setSelectedAddressId] = useState<string>(defaultAddr?.id || "");
-  const [selectedPickupId, setSelectedPickupId] = useState<string>(pickupLocations[0]?.id || "");
-
-  const selectedAddress =
-    savedAddresses.find((a) => a.id === selectedAddressId) || defaultAddr;
-  const selectedPickup =
-    pickupLocations.find((l) => l.id === selectedPickupId) || pickupLocations[0] || null;
-
-  // Real ETA from delivery zone or pickup store
-  const activeZone = deliveryZones[0];
-  const etaLabel =
-    mode === "pickup"
-      ? "Ready in 10 min"
-      : activeZone
-        ? `in ${process.env.NEXT_PUBLIC_DELIVERY_MINUTES || "12"} min`
-        : "ETA unavailable";
-
-  const locationLabel =
-    mode === "pickup"
-      ? selectedPickup?.name || "Select pickup store"
-      : selectedAddress
-        ? `${selectedAddress.addressLine}, ${selectedAddress.area}`
-        : activeZone
-          ? `${activeZone.name} (Delivery)`
-          : "Select delivery address";
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const savedMode = window.localStorage.getItem("jmd_fulfillment_mode");
-    if (savedMode === "pickup" || savedMode === "delivery") {
-      setMode(savedMode);
+    const savedLoc = window.localStorage.getItem("jmd_selected_location");
+    if (savedLoc) {
+      try {
+        const parsed = JSON.parse(savedLoc);
+        if (parsed.label) setSelectedAddressLabel(parsed.label);
+        if (parsed.address) setSelectedAddressText(parsed.address);
+        if (parsed.eta) setEtaText(parsed.eta);
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
-  const handleModeChange = (next: FulfillmentMode) => {
-    setMode(next);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("jmd_fulfillment_mode", next);
-    }
-  };
+  const promoSlides =
+    banners.length > 0
+      ? banners.map((b) => ({
+          id: b.id,
+          title: b.title || "Monthly Savings Festival",
+          subtitle: "Stock up on all your essentials",
+          cta: "SHOP NOW",
+          bg: qcColors.heroViolet,
+        }))
+      : [
+          {
+            id: "s1",
+            title: "Monthly Savings Festival",
+            subtitle: "Stock up on all your essentials",
+            cta: "SHOP NOW",
+            bg: qcColors.heroViolet,
+          },
+          {
+            id: "s2",
+            title: "Filled Treats Wait",
+            subtitle: "Ice creams & chilled beverages in minutes",
+            cta: "EXPLORE",
+            bg: qcColors.promoMagenta,
+          },
+          {
+            id: "s3",
+            title: "Festive Plum Cakes & Gifts",
+            subtitle: "Fresh bakery & celebration packs",
+            cta: "ORDER NOW",
+            bg: "#0F766E",
+          },
+        ];
 
-  const fetchProducts = async (opts: {
-    q: string;
-    catId: string;
-    offset: number;
-    append: boolean;
-  }) => {
-    if (opts.append) setLoadingMore(true);
-    else setLoadingGrid(true);
-
-    try {
-      const qs = new URLSearchParams();
-      if (opts.q.trim()) qs.set("q", opts.q.trim());
-      if (opts.catId) qs.set("categoryId", opts.catId);
-      qs.set("limit", "24");
-      qs.set("offset", String(opts.offset));
-
-      const res = await fetch(`/api/store/v1/products?${qs.toString()}`);
-      if (!res.ok) throw new Error("Failed to load products");
-      const data = await res.json();
-      const nextList: StoreProductItem[] = data.items || data.products || [];
-      setTotal(typeof data.total === "number" ? data.total : nextList.length);
-      setProducts((prev) => (opts.append ? [...prev, ...nextList] : nextList));
-    } catch {
-      setToast("Could not refresh products. Check connection.");
-    } finally {
-      setLoadingGrid(false);
-      setLoadingMore(false);
-    }
-  };
-
-  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handleSearchChange = (val: string) => {
-    setSearch(val);
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => {
-      fetchProducts({ q: val, catId: categoryId, offset: 0, append: false });
-    }, 300);
-  };
-
-  const handleCategoryClick = (nextCatId: string) => {
-    const resolved = categoryId === nextCatId ? "" : nextCatId;
-    setCategoryId(resolved);
-    fetchProducts({ q: search, catId: resolved, offset: 0, append: false });
-  };
+  useEffect(() => {
+    const t = setInterval(() => {
+      setPromoIndex((i) => (i + 1) % promoSlides.length);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [promoSlides.length]);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+    setTimeout(() => setToast(null), 2200);
+  };
+
+  const getProductPrice = (productId: string) => {
+    const p = initialProducts.find((item) => item.id === productId);
+    return p ? p.unitPricePaise ?? p.mrpPaise : 0;
   };
 
   const handleAdd = async (productId: string) => {
@@ -207,461 +222,556 @@ export function CatalogueClient({
       router.push("/store/auth/login");
       return;
     }
-    const prevQty = cartQty[productId] || 0;
-    setCartQty((p) => ({ ...p, [productId]: prevQty + 1 }));
-    setCartTotalPieces((c) => c + 1);
+    const price = getProductPrice(productId);
+    setCartQty((p) => ({ ...p, [productId]: (p[productId] || 0) + 1 }));
+    setCartPieces((c) => c + 1);
+    setCartTotalPaise((t) => t + price);
+
     const res = await addToCartAction(productId, 1);
     if (!res.success) {
-      setCartQty((p) => ({ ...p, [productId]: prevQty }));
-      setCartTotalPieces((c) => Math.max(0, c - 1));
+      setCartQty((p) => ({ ...p, [productId]: Math.max(0, (p[productId] || 1) - 1) }));
+      setCartPieces((c) => Math.max(0, c - 1));
+      setCartTotalPaise((t) => Math.max(0, t - price));
       showToast(res.error || "Could not add item");
     }
   };
 
-  const handleQtyChange = async (productId: string, nextQty: number) => {
+  const handleQty = async (productId: string, nextQty: number) => {
     if (!user) {
       router.push("/store/auth/login");
       return;
     }
-    const prevQty = cartQty[productId] || 0;
-    const delta = nextQty - prevQty;
+    const prev = cartQty[productId] || 0;
+    const delta = nextQty - prev;
+    const price = getProductPrice(productId);
     setCartQty((p) => ({ ...p, [productId]: Math.max(0, nextQty) }));
-    setCartTotalPieces((c) => Math.max(0, c + delta));
+    setCartPieces((c) => Math.max(0, c + delta));
+    setCartTotalPaise((t) => Math.max(0, t + delta * price));
 
     const res =
       nextQty <= 0
         ? await removeFromCartAction(productId)
         : await updateCartQtyAction(productId, nextQty);
     if (!res.success) {
-      setCartQty((p) => ({ ...p, [productId]: prevQty }));
-      setCartTotalPieces((c) => Math.max(0, c - delta));
-      showToast(res.error || "Failed to update cart");
+      setCartQty((p) => ({ ...p, [productId]: prev }));
+      setCartPieces((c) => Math.max(0, c - delta));
+      setCartTotalPaise((t) => Math.max(0, t - delta * price));
+      showToast(res.error || "Could not update cart");
     }
   };
 
-  const handleLogout = async () => {
-    await fetch("/api/store/v1/auth/logout", { method: "POST" });
-    setDrawerOpen(false);
-    router.push("/store/auth/login");
-    router.refresh();
+  const handleToggleWishlist = async (productId: string) => {
+    if (!user) {
+      router.push("/store/auth/login");
+      return;
+    }
+    const wasIn = wishlistIds.has(productId);
+    setWishlistIds((prev) => {
+      const next = new Set(prev);
+      if (wasIn) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+    const res = await toggleWishlistAction(productId);
+    if (!res.success) {
+      showToast(res.error || "Wishlist update failed");
+    }
   };
 
-  const bannerSlides: BannerSlide[] = banners.map((b) => ({
-    id: b.id,
-    title: b.title || "10 Minute Delivery",
-    subtitle: "Get fresh groceries from jmdcart near you",
-    ctaLabel: "Order Now",
-    imageUrl: b.imageUrl || null,
-    linkUrl: b.linkUrl || null,
-  }));
+  const renderRail = (
+    items: StoreProductItem[],
+    opts?: {
+      tag?: ProductTagType;
+      variant?: "card" | "magenta";
+      chips?: string[];
+      lockOfferLabel?: string;
+    }
+  ) => (
+    <div className="flex gap-2.5 overflow-x-auto px-4 py-1 snap-x snap-mandatory no-scrollbar">
+      {items.map((p) => (
+        <QcProductCard
+          key={p.id}
+          id={p.id}
+          className="w-[118px] shrink-0 snap-start"
+          variant={opts?.variant || "card"}
+          name={p.name}
+          imageUrl={p.imageUrl}
+          weightLabel={p.weight?.trim() || p.packLabel || "1 unit"}
+          pricePaise={p.unitPricePaise ?? p.mrpPaise}
+          mrpPaise={p.mrpPaise}
+          tag={opts?.tag || null}
+          chips={opts?.chips}
+          lockOfferLabel={opts?.lockOfferLabel}
+          isWishlisted={wishlistIds.has(p.id)}
+          cartQty={cartQty[p.id] || 0}
+          isAvailable={p.isAvailable}
+          onAdd={() => handleAdd(p.id)}
+          onIncrement={() => handleQty(p.id, (cartQty[p.id] || 0) + 1)}
+          onDecrement={() => handleQty(p.id, (cartQty[p.id] || 0) - 1)}
+          onToggleWishlist={() => handleToggleWishlist(p.id)}
+        />
+      ))}
+    </div>
+  );
+
+  const sliceA = initialProducts.slice(0, 8);
+  const sliceB = initialProducts.slice(4, 12);
+  const sliceC = initialProducts.slice(8, 16);
+  const sliceD = initialProducts.slice(12, 20);
 
   return (
     <div
-      className="min-h-screen max-w-[430px] mx-auto flex flex-col pb-8"
+      className="min-h-screen max-w-[480px] mx-auto bg-white pb-32"
       style={{
-        backgroundColor: jmdColors.white,
-        color: jmdColors.textPrimary,
-        fontFamily: jmdTypography.fontFamily,
+        fontFamily: qcTypography.fontFamily,
+        color: qcColors.text1,
       }}
     >
-      {/* Black Top Header Area (matches ref-2) */}
-      <header
-        className="sticky top-0 z-30 px-4 pt-3 pb-4 space-y-3"
-        style={{ backgroundColor: jmdColors.primaryBlack, color: jmdColors.white }}
-      >
-        {/* Top bar: Hamburger | Delivery/Pickup Toggle | Bag */}
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            aria-label="Open menu"
-            onClick={() => setDrawerOpen(true)}
-            className="w-11 h-11 -ml-2 flex items-center justify-center rounded-full hover:bg-white/10"
-          >
-            <Menu className="w-5 h-5 text-white" />
-          </button>
+      {/* A. Dynamic Gradient Header + Sticky Search + Back-to-top */}
+      <AppHeader
+        etaText={etaText}
+        addressLabel={selectedAddressLabel}
+        addressText={selectedAddressText}
+        themeKey={themeKey}
+        readOnlySearch
+        onSearchClick={() => router.push("/store/search")}
+        onLocationClick={() => router.push("/store/location")}
+      />
 
-          <SegmentedToggle value={mode} onChange={handleModeChange} />
+      <main className="space-y-6 pt-1">
+        {/* B. Hero / Offer Rail */}
+        <HeroOfferRail
+          dealProducts={sliceA}
+          popularProducts={sliceB.length ? sliceB : sliceA}
+          cartQty={cartQty}
+          onAdd={handleAdd}
+          onIncrement={(id) => handleQty(id, (cartQty[id] || 0) + 1)}
+          onDecrement={(id) => handleQty(id, (cartQty[id] || 0) - 1)}
+          onThemeHint={setThemeKey}
+        />
 
-          <Link
-            href="/store/cart"
-            aria-label="Shopping bag"
-            className="relative w-11 h-11 -mr-1 flex items-center justify-center rounded-full hover:bg-white/10"
-          >
-            <ShoppingBag className="w-5 h-5 text-white" />
-            {cartTotalPieces > 0 && (
-              <span
-                className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center"
+        {/* C. Category Quick Strip */}
+        <section className="flex gap-3 overflow-x-auto px-4 no-scrollbar">
+          {[
+            { label: "Fresh", emoji: "🥬" },
+            { label: "Maxxsaver", emoji: "💥" },
+            { label: "Staples", emoji: "🌾" },
+            { label: "Beauty", emoji: "✨" },
+            { label: "Snacks", emoji: "🥨" },
+            { label: "Dairy", emoji: "🥛" },
+          ].map((item, idx) => (
+            <Link
+              key={idx}
+              href={`/store/search?q=${encodeURIComponent(item.label)}`}
+              className="flex flex-col items-center gap-1 shrink-0 w-[60px]"
+            >
+              <div
+                className="w-[56px] h-[56px] flex items-center justify-center text-[24px]"
                 style={{
-                  backgroundColor: jmdColors.discountBadgeBg,
-                  color: jmdColors.primaryBlack,
+                  backgroundColor: qcColors.tileBg,
+                  borderRadius: qcRadii.tile,
                 }}
               >
-                {cartTotalPieces}
+                {item.emoji}
+              </div>
+              <span className="text-[11px] font-semibold text-center leading-tight line-clamp-1">
+                {item.label}
               </span>
-            )}
-          </Link>
-        </div>
-
-        {/* Location + ETA row */}
-        <button
-          type="button"
-          onClick={() => setPickerOpen(true)}
-          className="w-full flex items-start justify-between gap-2 text-left py-1"
-        >
-          <div className="flex items-start gap-2 min-w-0">
-            <Navigation className="w-4 h-4 mt-0.5 shrink-0 text-white" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1">
-                <span className="text-[13px] font-bold text-white truncate">
-                  {locationLabel}
-                </span>
-                <ChevronDown className="w-4 h-4 shrink-0 text-white/80" />
-              </div>
-              <div className="flex items-center gap-1 text-[11px] text-white/75 mt-0.5">
-                <Clock className="w-3 h-3" />
-                <span>{etaLabel}</span>
-              </div>
-            </div>
-          </div>
-        </button>
-
-        {/* White SearchBar */}
-        <SearchBar
-          value={search}
-          onChange={handleSearchChange}
-          onSubmit={() => fetchProducts({ q: search, catId: categoryId, offset: 0, append: false })}
-          placeholder="Search products..."
-        />
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 px-4 pt-4 space-y-5">
-        {/* Banner Carousel (only if real banners exist in DB) */}
-        {bannerSlides.length > 0 && (
-          <BannerCarousel
-            slides={bannerSlides}
-            onSlideAction={(s) => {
-              if (s.linkUrl) router.push(s.linkUrl);
-            }}
-          />
-        )}
-
-        {/* Horizontal Category Chips */}
-        <section aria-label="Categories" className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar">
-          <CategoryChip
-            label="All"
-            icon="✨"
-            selected={categoryId === ""}
-            onClick={() => handleCategoryClick("")}
-          />
-          {categories.map((c) => (
-            <CategoryChip
-              key={c.id}
-              label={c.name}
-              icon={getCategoryEmoji(c.name)}
-              selected={categoryId === c.id}
-              onClick={() => handleCategoryClick(c.id)}
-            />
+            </Link>
           ))}
         </section>
 
-        {/* 2-Column Product Grid */}
-        {loadingGrid ? (
-          <div className="grid grid-cols-2 gap-3" aria-label="Loading products">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-[200px] animate-pulse"
+        {/* D. Fresh Store Rail + Full-width tinted See All */}
+        <section className="space-y-3">
+          <div className="px-4 flex items-center justify-between">
+            <h2 className="text-[16px] font-bold">Fresh Store</h2>
+          </div>
+          {renderRail(sliceA, { tag: "BESTSELLER" })}
+          <div className="px-4">
+            <Link
+              href="/store/categories"
+              className="w-full h-[44px] flex items-center justify-center text-[13px] font-bold"
+              style={{
+                backgroundColor: qcColors.tileBg,
+                color: qcColors.primaryBlue,
+                borderRadius: qcRadii.card,
+              }}
+            >
+              See All &raquo;
+            </Link>
+          </div>
+        </section>
+
+        {/* E. Farm to Door */}
+        <section className="space-y-2.5">
+          <div className="px-4 flex items-center justify-between">
+            <h2 className="text-[16px] font-bold">Farm to Door</h2>
+            <Link
+              href="/store/categories"
+              className="text-[13px] font-bold inline-flex items-center"
+              style={{ color: qcColors.primaryBlue }}
+            >
+              See All <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+          {renderRail(sliceB.length ? sliceB : sliceA, { tag: "TRENDING" })}
+        </section>
+
+        {/* F. Category Grids (4 columns, 72px tiles) */}
+        <section className="px-4 space-y-5">
+          {CATEGORY_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-2.5">
+              <h2 className="text-[16px] font-bold">{group.title}</h2>
+              <div className="grid grid-cols-4 gap-2.5">
+                {group.items.map((item) => (
+                  <Link
+                    key={item.label}
+                    href={`/store/search?q=${encodeURIComponent(item.label)}`}
+                    className="flex flex-col items-center gap-1.5 text-center"
+                  >
+                    <div
+                      className="w-full aspect-square max-w-[76px] flex items-center justify-center text-[28px]"
+                      style={{
+                        backgroundColor: qcColors.tileBg,
+                        borderRadius: qcRadii.tile,
+                      }}
+                    >
+                      {item.emoji}
+                    </div>
+                    <span className="text-[11px] leading-[13px] font-medium line-clamp-2">
+                      {item.label}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {/* G. Shop by Store (arch-topped pastel tiles) */}
+        <section className="space-y-2.5">
+          <h2 className="px-4 text-[16px] font-bold">Shop by Store</h2>
+          <div className="flex gap-3 overflow-x-auto px-4 no-scrollbar">
+            {[
+              { name: "Daily Store", emoji: "🛒", bg: "#E0E7FF" },
+              { name: "Sports & Fitness", emoji: "🏋️", bg: "#DCFCE7" },
+              { name: "Gourmet Store", emoji: "🫒", bg: "#FEF3C7" },
+              { name: "Travel Store", emoji: "🎒", bg: "#E0F2FE" },
+              { name: "Puja Store", emoji: "🪔", bg: "#FCE7F3" },
+              { name: "Pet Store", emoji: "🐶", bg: "#ECFCCB" },
+              { name: "Book Store", emoji: "📚", bg: "#F3E8FF" },
+            ].map((store) => (
+              <Link
+                key={store.name}
+                href={`/store/search?q=${encodeURIComponent(store.name)}`}
+                className="w-[82px] shrink-0 flex flex-col items-center gap-1.5 text-center"
+              >
+                <div
+                  className="w-[82px] h-[94px] rounded-t-full rounded-b-xl flex items-center justify-center text-[32px]"
+                  style={{ backgroundColor: store.bg }}
+                >
+                  {store.emoji}
+                </div>
+                <span className="text-[11px] font-semibold leading-tight line-clamp-2">
+                  {store.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* H. Most Loved Brands (3 tall portrait overlay cards) */}
+        <section className="space-y-2.5">
+          <h2 className="px-4 text-[16px] font-bold">Most loved brands</h2>
+          <div className="grid grid-cols-3 gap-2.5 px-4">
+            {[
+              { title: "Fresh today, fresh tomorrow", bg: "#3B21CB", tag: "JMD Fresh" },
+              { title: "A smarter kind of snack", bg: "#7B1A8C", tag: "Bikaji" },
+              { title: "Pure spices, rich aroma", bg: "#0F766E", tag: "MDH" },
+            ].map((card) => (
+              <Link
+                key={card.tag}
+                href={`/store/search?q=${encodeURIComponent(card.tag)}`}
+                className="h-[146px] p-2.5 flex flex-col justify-between text-white"
                 style={{
-                  backgroundColor: jmdColors.surfaceGrey,
-                  borderRadius: jmdRadii.lg,
+                  backgroundColor: card.bg,
+                  borderRadius: qcRadii.card,
+                }}
+              >
+                <span className="text-[10px] font-bold uppercase opacity-80">
+                  {card.tag}
+                </span>
+                <p className="text-[12px] leading-[15px] font-extrabold">
+                  {card.title}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* I. Promo Banner Carousel */}
+        <section className="px-4 space-y-2">
+          <div
+            className="relative p-4 text-white overflow-hidden flex items-center justify-between"
+            style={{
+              backgroundColor: promoSlides[promoIndex].bg,
+              borderRadius: qcRadii.tile,
+            }}
+          >
+            <div className="space-y-1 max-w-[65%]">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/25">
+                {promoIndex + 1}/{promoSlides.length}
+              </span>
+              <h3 className="text-[17px] leading-[21px] font-extrabold pt-1">
+                {promoSlides[promoIndex].title}
+              </h3>
+              <p className="text-[11px] text-white/85">
+                {promoSlides[promoIndex].subtitle}
+              </p>
+            </div>
+            <Link
+              href="/store/deals/70-off"
+              className="px-3.5 py-2 bg-white rounded-full text-[11px] font-extrabold shrink-0"
+              style={{ color: qcColors.text1 }}
+            >
+              {promoSlides[promoIndex].cta}
+            </Link>
+          </div>
+          <div className="flex items-center justify-center gap-1">
+            {promoSlides.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-label={`Slide ${idx + 1}`}
+                onClick={() => setPromoIndex(idx)}
+                className="h-1.5 rounded-full transition-all"
+                style={{
+                  width: idx === promoIndex ? "16px" : "6px",
+                  backgroundColor:
+                    idx === promoIndex ? qcColors.primaryBlue : "#D1D5DB",
                 }}
               />
             ))}
           </div>
-        ) : products.length === 0 ? (
+        </section>
+
+        {/* J. Featured Favourites (64px white brand tiles) */}
+        <section className="space-y-2.5">
+          <h2 className="px-4 text-[16px] font-bold">Featured Favourites</h2>
+          <div className="flex gap-2.5 overflow-x-auto px-4 no-scrollbar">
+            {FEATURED_BRAND_LOGOS.map((b) => (
+              <Link
+                key={b.name}
+                href={`/store/search?q=${encodeURIComponent(b.name)}`}
+                className="w-16 h-16 shrink-0 bg-white border p-2 flex items-center justify-center"
+                style={{
+                  borderColor: qcColors.border,
+                  borderRadius: qcRadii.tile,
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={b.src}
+                  alt={b.name}
+                  className="max-h-10 w-auto object-contain"
+                />
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* K. Trending Today */}
+        <section className="space-y-2.5">
+          <h2 className="px-4 text-[16px] font-bold">Trending today</h2>
+          <div className="flex gap-3 overflow-x-auto px-4 snap-x no-scrollbar">
+            {[
+              { title: "Frizz Off, Shine On", bg: "#0F766E", count: "1/8" },
+              { title: "Kitchen Upgrade Deals", bg: "#E23744", count: "2/8" },
+            ].map((b) => (
+              <div
+                key={b.title}
+                className="w-[300px] shrink-0 snap-start p-4 text-white flex items-center justify-between"
+                style={{
+                  backgroundColor: b.bg,
+                  borderRadius: qcRadii.tile,
+                }}
+              >
+                <div>
+                  <span className="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded-full">
+                    {b.count}
+                  </span>
+                  <p className="text-[17px] font-extrabold mt-2">{b.title}</p>
+                </div>
+                <Link
+                  href="/store/deals/70-off"
+                  className="px-3.5 py-1.5 bg-white rounded-full text-[11px] font-extrabold"
+                  style={{ color: qcColors.text1 }}
+                >
+                  SHOP NOW
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* L. Choose Healthy, Choose JMD Cart */}
+        <section className="space-y-2.5">
+          <div className="px-4 flex items-center justify-between">
+            <h2 className="text-[16px] font-bold">Choose Healthy, Choose JMD Cart</h2>
+            <Link
+              href="/store/categories"
+              className="text-[13px] font-bold inline-flex items-center"
+              style={{ color: qcColors.primaryBlue }}
+            >
+              See All <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+          {renderRail(sliceC.length ? sliceC : sliceA, {
+            tag: "SWITCH",
+            chips: ["High Durability", "LOWEST PRICE"],
+          })}
+        </section>
+
+        {/* M. Worth Your Attention */}
+        <section className="px-4 space-y-2.5">
+          <h2 className="text-[16px] font-bold">Worth your attention</h2>
           <div
-            className="p-8 text-center space-y-2"
+            className="relative h-[180px] p-4 flex flex-col justify-between text-white overflow-hidden"
             style={{
-              backgroundColor: jmdColors.surfaceGrey,
-              borderRadius: jmdRadii.lg,
+              background: "linear-gradient(135deg, #1B1B24 0%, #3B21CB 100%)",
+              borderRadius: qcRadii.tile,
             }}
           >
-            <p className="text-[15px] font-bold">No products found</p>
-            <p className="text-[13px]" style={{ color: jmdColors.textSecondary }}>
-              Try another search term or clear your category filter.
-            </p>
-            {(search || categoryId) && (
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setSearch("");
-                  setCategoryId("");
-                  fetchProducts({ q: "", catId: "", offset: 0, append: false });
-                }}
-                className="mt-2 px-4 py-2 text-[13px] font-bold text-white rounded-xl"
-                style={{ backgroundColor: jmdColors.primaryBlack }}
+                aria-label={mutedVideo ? "Unmute" : "Mute"}
+                onClick={() => setMutedVideo((m) => !m)}
+                className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center"
               >
-                Reset filters
+                {mutedVideo ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
-            )}
-          </div>
-        ) : (
-          <section className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              {products.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  id={p.id}
-                  name={p.name}
-                  imageUrl={p.imageUrl}
-                  pricePaise={p.unitPricePaise ?? p.mrpPaise}
-                  mrpPaise={p.mrpPaise}
-                  unitLabel={formatUnitLabel(p)}
-                  cartQty={cartQty[p.id] || 0}
-                  isAvailable={p.isAvailable}
-                  onAdd={() => handleAdd(p.id)}
-                  onIncrement={() => handleQtyChange(p.id, (cartQty[p.id] || 0) + 1)}
-                  onDecrement={() => handleQtyChange(p.id, (cartQty[p.id] || 0) - 1)}
-                />
-              ))}
+              <Link
+                href="/store/deals/freebies"
+                aria-label="Expand showcase"
+                className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </Link>
             </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase text-yellow-300">
+                JMD Cart Fresh Showcase
+              </p>
+              <p className="text-[18px] font-extrabold">
+                Direct Warehouse Quality, Zero Middlemen
+              </p>
+            </div>
+          </div>
+        </section>
 
-            {products.length < total && (
-              <PrimaryButton
-                variant="outline"
-                label={loadingMore ? "Loading..." : `Load more (${total - products.length} left)`}
-                loading={loadingMore}
-                onClick={() =>
-                  fetchProducts({
-                    q: search,
-                    catId: categoryId,
-                    offset: products.length,
-                    append: true,
-                  })
-                }
-              />
-            )}
-          </section>
-        )}
+        {/* N. For Trendsetting Homes */}
+        <section className="space-y-2.5">
+          <h2 className="px-4 text-[16px] font-bold">For trendsetting homes</h2>
+          {renderRail(sliceD.length ? sliceD : sliceA)}
+        </section>
+
+        {/* O. BEST PRICES, ALWAYS! */}
+        <section className="space-y-3">
+          <div className="px-4 flex items-center gap-2 justify-center">
+            <span className="h-[1px] flex-1 bg-fuchsia-300" />
+            <span
+              className="text-[13px] font-black italic uppercase tracking-wider"
+              style={{ color: qcColors.promoMagenta }}
+            >
+              ◆ BEST PRICES, ALWAYS! ◆
+            </span>
+            <span className="h-[1px] flex-1 bg-fuchsia-300" />
+          </div>
+          {renderRail(sliceA, { variant: "magenta" })}
+          <div className="px-4 flex justify-center">
+            <Link
+              href="/store/deals/70-off"
+              className="px-4 py-2 rounded-full text-[11px] font-black text-white"
+              style={{
+                background: `linear-gradient(90deg, ${qcColors.promoMagenta} 0%, #DB2777 100%)`,
+              }}
+            >
+              &laquo; SEE MORE ITEMS AT LOW PRICES! &raquo;
+            </Link>
+          </div>
+        </section>
+
+        {/* P. Seasonal & Exotic Finds */}
+        <section className="space-y-2.5">
+          <h2 className="px-4 text-[16px] font-bold">Seasonal &amp; exotic finds</h2>
+          {renderRail(sliceB.length ? sliceB : sliceA, { tag: "HIGH PROTEIN" })}
+        </section>
+
+        {/* Q. Guilt Free Joy */}
+        <section className="space-y-2.5">
+          <div className="px-4 flex items-center justify-between">
+            <h2 className="text-[16px] font-bold">Guilt free joy</h2>
+            <Link
+              href="/store/categories"
+              className="text-[13px] font-bold inline-flex items-center"
+              style={{ color: qcColors.primaryBlue }}
+            >
+              See All <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+          {renderRail(sliceC.length ? sliceC : sliceA, {
+            tag: "PRICE DROP",
+            chips: ["Low Calorie", "No Added Sugar"],
+          })}
+        </section>
+
+        {/* R. Breakfast & Cereals */}
+        <section className="space-y-2.5">
+          <h2 className="px-4 text-[16px] font-bold">Breakfast &amp; cereals</h2>
+          {renderRail(sliceA)}
+        </section>
+
+        {/* S. Pet Supplies up to 50% off */}
+        <section className="space-y-3">
+          <h2 className="px-4 text-[16px] font-bold">Pet supplies up to 50% off</h2>
+          {renderRail(sliceD.length ? sliceD : sliceA, {
+            lockOfferLabel: "₹170 SHOP FOR ₹599",
+          })}
+        </section>
+
+        {/* T. Footer */}
+        <footer
+          className="px-5 py-8 mt-4 space-y-2"
+          style={{ backgroundColor: qcColors.imageBg }}
+        >
+          <div className="opacity-65">
+            <BrandLogo variant="full" size="lg" />
+          </div>
+          <p className="text-[12px] font-semibold" style={{ color: qcColors.text2 }}>
+            Crafted with ♥ in Saharsa, India
+          </p>
+          <p className="text-[10px]" style={{ color: qcColors.textMuted }}>
+            JMD Cart · Direct Grocery &amp; Wholesale Delivery · Helpline +91 6278 223400
+          </p>
+        </footer>
       </main>
 
-      {/* Toast Feedback */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 text-[13px] font-bold shadow-lg"
-          style={{
-            backgroundColor: jmdColors.primaryBlack,
-            color: jmdColors.white,
-            borderRadius: jmdRadii.pill,
-          }}
+          className="fixed bottom-32 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-[12px] font-bold text-white shadow-lg"
+          style={{ backgroundColor: qcColors.text1 }}
         >
           {toast}
         </div>
       )}
 
-      {/* Slide-out Menu Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside
-            className="relative z-10 w-[290px] max-w-[85vw] h-full p-5 flex flex-col justify-between"
-            style={{ backgroundColor: jmdColors.white }}
-          >
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <JmdBrandLogo size="sm" />
-                <button
-                  type="button"
-                  aria-label="Close menu"
-                  onClick={() => setDrawerOpen(false)}
-                  className="w-10 h-10 flex items-center justify-center rounded-full"
-                  style={{ backgroundColor: jmdColors.surfaceGrey }}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {user ? (
-                <div
-                  className="p-3.5 space-y-0.5"
-                  style={{
-                    backgroundColor: jmdColors.surfaceGrey,
-                    borderRadius: jmdRadii.md,
-                  }}
-                >
-                  <p className="text-[14px] font-bold truncate">{user.name}</p>
-                  <p className="text-[12px] truncate" style={{ color: jmdColors.textSecondary }}>
-                    {user.email || user.phone}
-                  </p>
-                </div>
-              ) : (
-                <PrimaryButton
-                  label="Sign in / Sign up"
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    router.push("/store/auth/login");
-                  }}
-                />
-              )}
-
-              <nav className="space-y-1">
-                {[
-                  { href: "/store/orders", label: "My Orders", icon: Package },
-                  { href: "/store/wishlist", label: "Saved Wishlist", icon: Heart },
-                  { href: "/store/lists", label: "Shopping Lists", icon: ListChecks },
-                  { href: "/store/account", label: "Account & Addresses", icon: User },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setDrawerOpen(false)}
-                      className="flex items-center gap-3 px-3 py-3 text-[14px] font-bold rounded-xl hover:bg-gray-100"
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-
-            {user && (
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex items-center gap-2.5 px-3 py-3 text-[14px] font-bold rounded-xl"
-                style={{ color: jmdColors.dangerRed }}
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            )}
-          </aside>
-        </div>
-      )}
-
-      {/* Address / Pickup Store Picker Bottom Sheet */}
-      {pickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={() => setPickerOpen(false)}
-          />
-          <div
-            className="relative z-10 w-full max-w-[430px] p-5 space-y-4 max-h-[75vh] overflow-y-auto"
-            style={{
-              backgroundColor: jmdColors.white,
-              borderTopLeftRadius: jmdRadii["2xl"],
-              borderTopRightRadius: jmdRadii["2xl"],
-            }}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-extrabold">
-                {mode === "pickup" ? "Select Pickup Store" : "Select Delivery Address"}
-              </h2>
-              <button
-                type="button"
-                aria-label="Close picker"
-                onClick={() => setPickerOpen(false)}
-                className="w-9 h-9 flex items-center justify-center rounded-full"
-                style={{ backgroundColor: jmdColors.surfaceGrey }}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {mode === "pickup" ? (
-              pickupLocations.length === 0 ? (
-                <p className="text-[13px]" style={{ color: jmdColors.textSecondary }}>
-                  No pickup stores configured right now.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {pickupLocations.map((loc) => (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedPickupId(loc.id);
-                        setPickerOpen(false);
-                      }}
-                      className="w-full p-3.5 flex items-center gap-3 text-left"
-                      style={{
-                        backgroundColor: jmdColors.surfaceGrey,
-                        borderRadius: jmdRadii.md,
-                        border:
-                          selectedPickup?.id === loc.id
-                            ? `2px solid ${jmdColors.primaryBlack}`
-                            : "2px solid transparent",
-                      }}
-                    >
-                      <Store className="w-4 h-4 shrink-0" />
-                      <div>
-                        <p className="text-[14px] font-bold">{loc.name}</p>
-                        <p className="text-[12px]" style={{ color: jmdColors.textSecondary }}>
-                          Ready in 10 min · Self Pickup
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )
-            ) : savedAddresses.length === 0 ? (
-              <div className="space-y-3">
-                <p className="text-[13px]" style={{ color: jmdColors.textSecondary }}>
-                  {user
-                    ? "You have no saved addresses yet."
-                    : "Sign in to select or save a delivery address."}
-                </p>
-                <PrimaryButton
-                  label={user ? "Add Address in Checkout" : "Sign in with Email OTP"}
-                  onClick={() => {
-                    setPickerOpen(false);
-                    router.push(user ? "/store/checkout" : "/store/auth/login");
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {savedAddresses.map((addr) => (
-                  <button
-                    key={addr.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedAddressId(addr.id);
-                      setPickerOpen(false);
-                    }}
-                    className="w-full p-3.5 flex items-start gap-3 text-left"
-                    style={{
-                      backgroundColor: jmdColors.surfaceGrey,
-                      borderRadius: jmdRadii.md,
-                      border:
-                        selectedAddress?.id === addr.id
-                          ? `2px solid ${jmdColors.primaryBlack}`
-                          : "2px solid transparent",
-                    }}
-                  >
-                    <MapPin className="w-4 h-4 mt-0.5 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-bold">{addr.name} · {addr.type}</p>
-                      <p className="text-[12px] truncate" style={{ color: jmdColors.textSecondary }}>
-                        {addr.addressLine}, {addr.area}, {addr.city} - {addr.pincode}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Persistent Bottom Stack (Mint Strip + 5-tab Nav) */}
+      <BottomStack
+        cartTotalPaise={cartTotalPaise}
+        cartTotalPieces={cartPieces}
+      />
     </div>
   );
 }

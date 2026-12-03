@@ -39,6 +39,14 @@ export function CartViewClient({
   const [cart, setCart] = useState<CartSummary>(initialCart);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tipPaise, setTipPaise] = useState<number>(0); // Default NONE (never pre-selected)
+  const [couponCode, setCouponCode] = useState<string>("");
+  const [couponMessage, setCouponMessage] = useState<string | null>(null);
+  const [instructions, setInstructions] = useState<string[]>([]);
+
+  const freeThresholdPaise = 19900;
+  const remainingForFree = Math.max(0, freeThresholdPaise - cart.totalPaise);
+  const freeProgressPct = Math.min(100, Math.round((cart.totalPaise / freeThresholdPaise) * 100));
 
   const handleQtyChange = async (productId: string, nextQty: number) => {
     setBusyId(productId);
@@ -154,6 +162,25 @@ export function CartViewClient({
             </div>
           )}
 
+          {cart.lines.length > 0 && (
+            <div className="p-3 rounded-xl border bg-[#E6FBF5]/60 border-[#A7F3D0] space-y-1.5">
+              <div className="flex items-center justify-between text-[12px] font-bold text-[#1E9E5A]">
+                <span>
+                  {remainingForFree === 0
+                    ? "FREE DELIVERY unlocked on this order!"
+                    : `Add ${formatINR(remainingForFree)} more for FREE delivery`}
+                </span>
+                <span>{freeProgressPct}%</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-white overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{ width: `${freeProgressPct}%`, backgroundColor: "#1BA672" }}
+                />
+              </div>
+            </div>
+          )}
+
           {cart.lines.length === 0 ? (
             <div
               className="mt-8 p-8 text-center space-y-4"
@@ -237,10 +264,92 @@ export function CartViewClient({
 
       {cart.lines.length > 0 && (
         <footer className="px-4 pt-5 space-y-3">
+          {/* Coupon + Delivery Tip (default NONE) + Instructions */}
+          <div className="p-3.5 rounded-xl border border-[#E6E6EC] bg-white space-y-3">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                placeholder="Apply promo code (e.g. JMDFIRST)"
+                className="flex-1 h-9 px-3 text-[12px] rounded-lg border border-[#E6E6EC] outline-none"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setCouponMessage(
+                    couponCode.trim()
+                      ? "Coupon validation happens at checkout."
+                      : "Enter a promo code first."
+                  )
+                }
+                className="px-3 h-9 rounded-lg text-[12px] font-bold text-[#2F5FD0] border border-[#2F5FD0]"
+              >
+                Apply
+              </button>
+            </div>
+            {couponMessage && (
+              <p className="text-[11px] text-[#6B6B78]">{couponMessage}</p>
+            )}
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-[#6B6B78]">
+                Delivery instructions
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {["Leave at door", "Don't ring bell", "Call on arrival"].map((opt) => {
+                  const active = instructions.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() =>
+                        setInstructions((prev) =>
+                          active ? prev.filter((x) => x !== opt) : [...prev, opt]
+                        )
+                      }
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border"
+                      style={{
+                        borderColor: active ? "#2F5FD0" : "#E6E6EC",
+                        backgroundColor: active ? "#EEF2FB" : "#FFFFFF",
+                        color: active ? "#2F5FD0" : "#1B1B24",
+                      }}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-[#6B6B78]">
+                Tip your delivery partner (optional, default none)
+              </p>
+              <div className="flex gap-2">
+                {[0, 1000, 2000, 3000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setTipPaise(amt)}
+                    className="px-3 py-1 rounded-lg text-[11px] font-bold border"
+                    style={{
+                      borderColor: tipPaise === amt ? "#2F5FD0" : "#E6E6EC",
+                      backgroundColor: tipPaise === amt ? "#EEF2FB" : "#FFFFFF",
+                      color: tipPaise === amt ? "#2F5FD0" : "#1B1B24",
+                    }}
+                  >
+                    {amt === 0 ? "None" : formatINR(amt)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div
-            className="p-4 space-y-2 text-[13px]"
+            className="p-4 space-y-2 text-[13px] border border-[#E6E6EC]"
             style={{
-              backgroundColor: jmdColors.surfaceGrey,
+              backgroundColor: "#FFFFFF",
               borderRadius: jmdRadii.lg,
             }}
           >
@@ -250,14 +359,29 @@ export function CartViewClient({
               </span>
               <span className="font-bold">{formatINR(cart.totalPaise)}</span>
             </div>
+            <div className="flex justify-between">
+              <span style={{ color: jmdColors.textSecondary }}>
+                Delivery Fee (ⓘ free above ₹199)
+              </span>
+              <span className="font-bold text-[#1BA672]">
+                {remainingForFree === 0 ? "FREE" : "Calculated at checkout"}
+              </span>
+            </div>
+            {tipPaise > 0 && (
+              <div className="flex justify-between">
+                <span style={{ color: jmdColors.textSecondary }}>Partner Tip</span>
+                <span className="font-bold">{formatINR(tipPaise)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-[15px] font-extrabold pt-2 border-t" style={{ borderColor: jmdColors.borderSubtle }}>
               <span>Estimated Total</span>
-              <span>{formatINR(cart.totalPaise)}</span>
+              <span>{formatINR(cart.totalPaise + tipPaise)}</span>
             </div>
           </div>
 
           <PrimaryButton
-            label={`Checkout · ${formatINR(cart.totalPaise)}`}
+            label={`Checkout · ${formatINR(cart.totalPaise + tipPaise)}`}
+            style={{ backgroundColor: "#2F5FD0" }}
             trailingIcon={<ArrowRight className="w-4 h-4" />}
             onClick={() =>
               router.push(loggedIn ? "/store/checkout" : "/store/auth/login")

@@ -1,10 +1,10 @@
-import { prisma } from "@/lib/prisma";
 import { getCustomerSessionFromRequest } from "@/lib/customer-session";
 import { storeService } from "@/modules/store/store.service";
 import { cartService } from "@/modules/cart/cart.service";
 import { bannerService } from "@/modules/banners/banner.service";
 import { addressService } from "@/modules/address/address.service";
 import { deliveryService } from "@/modules/delivery/delivery.service";
+import { wishlistService } from "@/modules/wishlist/wishlist.service";
 import { CatalogueClient } from "./catalogue-client";
 
 export default async function StorePage({
@@ -14,25 +14,18 @@ export default async function StorePage({
     q?: string;
     companyId?: string;
     categoryId?: string;
-    page?: string;
   };
 }) {
   const user = await getCustomerSessionFromRequest();
 
-  const companyId = searchParams?.companyId;
-  const categoryId = searchParams?.categoryId;
-  const currentPage = Math.max(1, parseInt(searchParams?.page || "1", 10) || 1);
-  const pageSize = 24;
-  const offset = (currentPage - 1) * pageSize;
-
-  const [catalogueData, filterOptions, banners, cartData, savedAddresses, deliveryZones, pickupLocations] =
+  const [catalogueData, filterOptions, banners, cartData, savedAddresses, deliveryZones, wishlistIds] =
     await Promise.all([
       storeService.getCatalogue({
         q: searchParams?.q,
-        companyId,
-        categoryId,
-        limit: pageSize,
-        offset,
+        companyId: searchParams?.companyId,
+        categoryId: searchParams?.categoryId,
+        limit: 40,
+        offset: 0,
         buyerType: user?.buyerType,
         buyerApproved: user?.buyerApproved,
       }),
@@ -56,11 +49,7 @@ export default async function StorePage({
           }),
       user?.id ? addressService.getUserAddresses(user.id) : Promise.resolve([]),
       deliveryService.getDeliveryZones(),
-      prisma.location.findMany({
-        where: { type: "SHOP", active: true },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      }),
+      user?.id ? wishlistService.getWishlistProductIds(user.id) : Promise.resolve([]),
     ]);
 
   const cartQuantities: Record<string, number> = {};
@@ -76,16 +65,15 @@ export default async function StorePage({
           : null
       }
       initialProducts={catalogueData.products}
-      totalProducts={catalogueData.total}
       categories={filterOptions.categories}
+      companies={filterOptions.companies}
       banners={banners}
       savedAddresses={savedAddresses}
       deliveryZones={deliveryZones}
-      pickupLocations={pickupLocations}
-      initialSearch={searchParams?.q ?? ""}
-      initialCategoryId={categoryId ?? ""}
       initialCartQuantities={cartQuantities}
       initialCartTotalPieces={cartData.totalPieces}
+      initialCartTotalPaise={cartData.totalPaise}
+      initialWishlistIds={wishlistIds}
     />
   );
 }
