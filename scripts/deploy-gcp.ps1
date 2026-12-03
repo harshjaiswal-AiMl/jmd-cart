@@ -81,8 +81,8 @@ gcloud run deploy $ServiceName `
     --region=$Region `
     --service-account=$SA_EMAIL `
     --set-cloudsql-instances=$SQL_CONN `
-    --set-secrets="DATABASE_URL=DATABASE_URL:latest,AUTH_SECRET=AUTH_SECRET:latest,SETUP_TOKEN=SETUP_TOKEN:latest,R2_ACCOUNT_ID=R2_ACCOUNT_ID:latest,R2_ACCESS_KEY_ID=R2_ACCESS_KEY_ID:latest,R2_SECRET_ACCESS_KEY=R2_SECRET_ACCESS_KEY:latest,R2_BUCKET=R2_BUCKET:latest" `
-    --set-env-vars="NODE_ENV=production,TZ=Asia/Kolkata,DEFAULT_BRANCH_ID=1" `
+    --set-secrets="DATABASE_URL=DATABASE_URL:latest,AUTH_SECRET=AUTH_SECRET:latest,SETUP_TOKEN=SETUP_TOKEN:latest,R2_ACCOUNT_ID=R2_ACCOUNT_ID:latest,R2_ACCESS_KEY_ID=R2_ACCESS_KEY_ID:latest,R2_SECRET_ACCESS_KEY=R2_SECRET_ACCESS_KEY:latest,R2_BUCKET=R2_BUCKET:latest,FCM_SERVICE_ACCOUNT_JSON=FCM_SERVICE_ACCOUNT_JSON:latest,SMTP_PASS=SMTP_PASS:latest,GOOGLE_MAPS_API_KEY=GOOGLE_MAPS_API_KEY:latest" `
+    --set-env-vars="NODE_ENV=production,TZ=Asia/Kolkata,DEFAULT_BRANCH_ID=1,SMTP_HOST=smtp.gmail.com,SMTP_PORT=587,SMTP_USER=info@jmdcart.com,MAIL_FROM=info@jmdcart.com" `
     --set-env-vars="STOREFRONT_HOST=jmdcart.com,MANAGEMENT_HOST=management.jmdcart.com" `
     --set-env-vars="APP_URL=https://jmdcart.com,MANAGEMENT_URL=https://management.jmdcart.com" `
     --set-env-vars="UPLOAD_DIR=/uploads" `

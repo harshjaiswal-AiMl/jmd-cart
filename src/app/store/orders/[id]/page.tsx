@@ -30,5 +30,16 @@ export default async function OrderTrackingPage({
     redirect("/store");
   }
 
-  return <OrderTrackingClient order={order} isOwnerOrAdmin={isOwner || isSuperAdmin} />;
+  const mapsApiKey =
+    process.env.NEXT_PUBLIC_MAPS_API_KEY ||
+    process.env.GOOGLE_MAPS_API_KEY ||
+    "";
+
+  return (
+    <OrderTrackingClient
+      order={order}
+      isOwnerOrAdmin={isOwner || isSuperAdmin}
+      mapsApiKey={mapsApiKey}
+    />
+  );
 }

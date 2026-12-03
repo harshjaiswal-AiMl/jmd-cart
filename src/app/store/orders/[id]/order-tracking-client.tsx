@@ -21,6 +21,7 @@ import { OrderSummary, OrderStatus } from "@/modules/order/order.types";
 interface OrderTrackingClientProps {
   order: OrderSummary;
   isOwnerOrAdmin?: boolean;
+  mapsApiKey?: string;
 }
 
 function formatTime(iso?: string | Date | null): string | null {
@@ -31,7 +32,7 @@ function formatTime(iso?: string | Date | null): string | null {
   });
 }
 
-export function OrderTrackingClient({ order }: OrderTrackingClientProps) {
+export function OrderTrackingClient({ order, mapsApiKey = "" }: OrderTrackingClientProps) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [etaSeconds, setEtaSeconds] = useState<number>(190); // 3m:10s live countdown when DISPATCHED
@@ -127,19 +128,29 @@ export function OrderTrackingClient({ order }: OrderTrackingClientProps) {
         fontFamily: jmdTypography.fontFamily,
       }}
     >
-      {/* Top Map Backdrop (clean street-grid SVG, no fake moving rider pin) */}
+      {/* Top Map Backdrop (Google Maps when key configured, else street-grid SVG) */}
       <div className="relative flex-1 min-h-[300px] w-full overflow-hidden">
-        <svg
-          viewBox="0 0 430 420"
-          className="absolute inset-0 w-full h-full object-cover"
-          aria-hidden="true"
-        >
-          <rect width="430" height="420" fill="#EAEEF2" />
-          <path d="M0 90 L430 40 M0 180 L430 130 M0 270 L430 220 M80 0 L140 420 M210 0 L260 420 M330 0 L390 420" stroke="#FFFFFF" strokeWidth="10" fill="none" />
-          <path d="M40 30 L170 200 L380 170" stroke="#DCE2E8" strokeWidth="5" fill="none" />
-          <rect x="260" y="65" width="75" height="55" rx="8" fill="#D4EDDA" />
-          <rect x="65" y="210" width="90" height="65" rx="8" fill="#D4EDDA" />
-        </svg>
+        {mapsApiKey ? (
+          <iframe
+            title="Delivery location map"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            src={`https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(mapsApiKey)}&q=${encodeURIComponent(order.deliveryAddress || "Saharsa, Bihar, India")}&zoom=15`}
+            className="absolute inset-0 w-full h-full border-0 pointer-events-none opacity-90"
+          />
+        ) : (
+          <svg
+            viewBox="0 0 430 420"
+            className="absolute inset-0 w-full h-full object-cover"
+            aria-hidden="true"
+          >
+            <rect width="430" height="420" fill="#EAEEF2" />
+            <path d="M0 90 L430 40 M0 180 L430 130 M0 270 L430 220 M80 0 L140 420 M210 0 L260 420 M330 0 L390 420" stroke="#FFFFFF" strokeWidth="10" fill="none" />
+            <path d="M40 30 L170 200 L380 170" stroke="#DCE2E8" strokeWidth="5" fill="none" />
+            <rect x="260" y="65" width="75" height="55" rx="8" fill="#D4EDDA" />
+            <rect x="65" y="210" width="90" height="65" rx="8" fill="#D4EDDA" />
+          </svg>
+        )}
 
         {/* Top Bar */}
         <header className="relative z-10 px-4 pt-4 flex items-center justify-between">
