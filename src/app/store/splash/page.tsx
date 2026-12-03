@@ -31,10 +31,7 @@ export default function StoreSplashPage() {
         // Fall through to onboarding / login
       }
       if (!cancelled) {
-        const hasSeenOnboarding =
-          typeof window !== "undefined" &&
-          window.localStorage.getItem("jmd_onboarded") === "1";
-        router.replace(hasSeenOnboarding ? "/store/auth/login" : "/store/onboarding");
+        router.replace("/store/onboarding");
       }
     }
 

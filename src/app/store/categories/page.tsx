@@ -53,7 +53,7 @@ export default function CategoriesExplorerPage() {
 
   return (
     <div
-      className="min-h-screen max-w-[480px] mx-auto bg-white flex flex-col pb-28"
+      className="min-h-screen w-full bg-white flex flex-col pb-28"
       style={{ fontFamily: qcTypography.fontFamily, color: qcColors.text1 }}
     >
       <header
@@ -137,7 +137,7 @@ export default function CategoriesExplorerPage() {
               No items in this category yet.
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
               {products.map((p) => (
                 <QcProductCard
                   key={p.id}

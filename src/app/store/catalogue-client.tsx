@@ -321,7 +321,7 @@ export function CatalogueClient({
 
   return (
     <div
-      className="min-h-screen max-w-[480px] mx-auto bg-white pb-32"
+      className="min-h-screen w-full bg-white pb-32"
       style={{
         fontFamily: qcTypography.fontFamily,
         color: qcColors.text1,
@@ -422,7 +422,7 @@ export function CatalogueClient({
           {CATEGORY_GROUPS.map((group) => (
             <div key={group.title} className="space-y-2.5">
               <h2 className="text-[16px] font-bold">{group.title}</h2>
-              <div className="grid grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 md:gap-4">
                 {group.items.map((item) => (
                   <Link
                     key={item.label}

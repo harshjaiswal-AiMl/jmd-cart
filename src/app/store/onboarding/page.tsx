@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { jmdColors, jmdTypography } from "@/design-system/tokens";
-import { JmdBrandLogo, PrimaryButton } from "@/components/design-system";
+import { PrimaryButton } from "@/components/design-system";
+import { BrandLogo } from "@/components/qcommerce";
 
 const DELIVERY_MINUTES = process.env.NEXT_PUBLIC_DELIVERY_MINUTES || "10";
 
@@ -30,7 +31,7 @@ export default function StoreOnboardingPage() {
     >
       {/* Top centered logo */}
       <div className="flex justify-center pt-2">
-        <JmdBrandLogo size="md" />
+        <BrandLogo variant="full" size="md" />
       </div>
 
       {/* Centre hero grocery bag */}
@@ -51,17 +52,17 @@ export default function StoreOnboardingPage() {
       {/* Bottom headline + subtext + CTA */}
       <div className="space-y-4 pb-2 text-center">
         <h1
-          className="mx-auto max-w-[300px]"
+          className="mx-auto max-w-[320px]"
           style={jmdTypography.onboardingHeadline}
         >
-          GROCERIES DELIVERED IN MINUTES
+          FMCG PRODUCTS DELIVERED IN MINUTES
         </h1>
 
         <p
-          className="text-[14px] leading-[20px] max-w-[300px] mx-auto"
+          className="text-[14px] leading-[20px] max-w-[310px] mx-auto"
           style={{ color: jmdColors.textSecondary }}
         >
-          Get fresh groceries and essentials delivered to your door in just{" "}
+          Get quality FMCG products and daily essentials delivered to your door in just{" "}
           {DELIVERY_MINUTES} minutes!
         </p>
 

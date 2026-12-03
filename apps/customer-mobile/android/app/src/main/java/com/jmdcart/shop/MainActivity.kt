@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var offlineBanner: TextView
 
-    private val defaultUrl = "https://jmdcart.com/store"
+    private val defaultUrl = "https://jmdcart.com/store/splash"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {

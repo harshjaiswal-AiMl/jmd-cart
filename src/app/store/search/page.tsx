@@ -81,7 +81,7 @@ function SearchPageInner() {
 
   return (
     <div
-      className="min-h-screen max-w-[480px] mx-auto bg-white pb-28"
+      className="min-h-screen w-full bg-white pb-28"
       style={{ fontFamily: qcTypography.fontFamily, color: qcColors.text1 }}
     >
       <header
@@ -194,7 +194,7 @@ function SearchPageInner() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
             {products.map((p) => (
               <QcProductCard
                 key={p.id}

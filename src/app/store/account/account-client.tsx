@@ -60,7 +60,7 @@ export function AccountClient({ user, initialOrders }: AccountClientProps) {
 
   return (
     <div
-      className="min-h-screen max-w-[480px] mx-auto pb-10"
+      className="min-h-screen w-full pb-10"
       style={{
         backgroundColor: "#F6F6FA",
         color: qcColors.text1,

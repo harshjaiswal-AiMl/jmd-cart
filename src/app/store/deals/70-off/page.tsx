@@ -16,7 +16,7 @@ export default async function Min70OffDealsPage() {
 
   return (
     <div
-      className="min-h-screen max-w-[480px] mx-auto bg-white pb-28"
+      className="min-h-screen w-full bg-white pb-28"
       style={{ fontFamily: qcTypography.fontFamily, color: qcColors.text1 }}
     >
       <header

@@ -74,7 +74,7 @@ export function BottomStack({
 
   return (
     <div
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40"
+      className="fixed bottom-0 left-0 right-0 w-full z-40"
       style={{ fontFamily: qcTypography.fontFamily }}
     >
       {/* Floating Cart Bar when items > 0 */}
